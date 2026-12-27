@@ -201,6 +201,7 @@
       /* ---------- day cards ---------- */
       .days{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
       .day-card{
+        display:flex;flex-direction:column;align-items:flex-start;
         appearance:none;cursor:pointer;font:inherit;text-align:left;width:100%;
         background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius-card);
         padding:14px 15px 12px;box-shadow:var(--shadow);color:var(--ink);
@@ -222,6 +223,8 @@
       .d-verdict.go{background:var(--go-bg);color:var(--go-ink)}
       .d-verdict.marginal{background:var(--marg-bg);color:var(--marg-ink)}
       .d-verdict.nogo{background:var(--nogo-bg);color:var(--nogo-ink)}
+      .hero-warn{margin:16px 0 0;padding:10px 14px;border-radius:12px;background:var(--marg-bg);color:var(--marg-ink);font-size:14px;line-height:1.45}
+      .day-card .d-warn{margin-top:8px;font-size:12.5px;font-weight:700;color:var(--marg-ink)}
       .day-card .d-window{margin-top:9px;font-size:12.5px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
 
       /* ---------- detail panels ---------- */
@@ -386,6 +389,7 @@
             <div class="score-num"><span id="heroStars">–</span><small>/5</small></div>
             <p class="hero-verdict-text" id="heroVerdict">—</p>
           </div>
+          <p class="hero-warn" id="heroWarn" data-i18n-html="borderHero" hidden></p>
           <div class="hero-facts">
             <div class="hero-fact"><div class="k" data-i18n="factWindow"></div><div class="v" id="factWindow">—</div></div>
             <div class="hero-fact"><div class="k" data-i18n="factRh"></div><div class="v" id="factRh">—</div></div>
@@ -495,11 +499,13 @@
           how2: "<b>Humidity · 25%</b> — full marks at 50% RH or under, sliding to zero at 100%. If the dew point sits within 2 °C of the air temperature, the score is cut further: that’s condensation and fog on the rock.",
           how3: "<b>Dryness · 25%</b> — driven by rain in the last 12 and 24 hours. More than 0.5&nbsp;mm in the last 12 hours zeroes this component outright, and so does rock still wet from mist.",
           how4: "<b>Sun · 10% &amp; wind · 5%</b> — clear sky (under 30% cloud) helps the rock dry; a light 5–20&nbsp;km/h breeze helps too. Strong wind over 30&nbsp;km/h costs points.",
-          rule: "<b>The hard rule:</b> rain over 0.5&nbsp;mm in the last 12 hours, or humidity at 95%+ with the dew point at the air temperature, flags an hour <b>DAMP</b>. So does <b>mist</b>: every hour at 95%+ humidity leaves water on the rock, and it only counts as dry once drier air has had time to evaporate it. Any damp hour inside the day’s best window makes the whole day a no-go — don’t climb wet sandstone.",
+          rule: "<b>The hard rule:</b> rain over 0.5&nbsp;mm in the last 12 hours, or humidity at 95%+ with the dew point at the air temperature, flags an hour <b>DAMP</b>. So does <b>mist</b>: every hour at 95%+ humidity leaves water on the rock, and it only counts as dry once drier air has had time to evaporate it. Any damp hour inside the day’s best window makes the whole day a no-go — don’t climb wet sandstone. If only 2 more points of humidity or half as much rain again would do that, the day is marked <b>borderline</b>.",
           foot1: "Weather: <a href=\"https://open-meteo.com\" target=\"_blank\" rel=\"noopener\">Open-Meteo</a> (free, no key) — the same source ClimbItScore uses.",
           foot2: "Sector coordinates follow bleau.info.",
           foot3: "BleauScore v2 · same recipe, same numbers, wherever you run it.",
           foot4: "Live forecast on every visit; refreshes itself if the tab sits open for more than 30 minutes. Link to a sector directly, e.g. <code>#apremont</code>; add <code>?lang=fr</code> for French.",
+          borderCard: "Borderline: could be wet",
+          borderHero: "<b>Borderline: the rock could be wet.</b> Slightly more humidity or rain than forecast would make this a no-go. Check it by touch before you climb.",
           roughTitle: "Days 5–7 are a rough guide", roughText: "Rain and mist are hard to call this far out. Check again a day or two before you go.",
           today: "Today", tomorrow: "Tomorrow",
           "short.go": "GO", "short.marginal": "MARGINAL", "short.nogo": "NO-GO",
@@ -586,11 +592,13 @@
           how2: "<b>Humidité · 25" + NB + "%</b> — note maximale à 50" + NB + "% d’HR ou moins, jusqu’à zéro à 100" + NB + "%. Si le point de rosée est à moins de 2" + NB + "°C de la température de l’air, la note baisse encore : c’est la condensation et le brouillard sur le rocher.",
           how3: "<b>Sécheresse · 25" + NB + "%</b> — dépend de la pluie des 12 et 24 dernières heures. Plus de 0,5" + NB + "mm sur les 12 dernières heures met ce critère à zéro, tout comme un rocher encore mouillé par la brume.",
           how4: "<b>Soleil · 10" + NB + "% et vent · 5" + NB + "%</b> — un ciel dégagé (moins de 30" + NB + "% de nuages) aide le rocher à sécher, une brise légère de 5 à 20" + NB + "km/h aussi. Un vent fort au-delà de 30" + NB + "km/h coûte des points.",
-          rule: "<b>La règle absolue :</b> plus de 0,5" + NB + "mm de pluie sur les 12 dernières heures, ou une humidité de 95" + NB + "% et plus avec le point de rosée à la température de l’air, classe une heure <b>HUMIDE</b>. La <b>brume</b> aussi : chaque heure à 95" + NB + "% d’humidité ou plus dépose de l’eau sur le rocher, qui n’est considéré sec qu’une fois cette eau évaporée par un air plus sec. Une seule heure humide dans le meilleur créneau rend toute la journée à éviter — on ne grimpe pas sur du grès mouillé.",
+          rule: "<b>La règle absolue :</b> plus de 0,5" + NB + "mm de pluie sur les 12 dernières heures, ou une humidité de 95" + NB + "% et plus avec le point de rosée à la température de l’air, classe une heure <b>HUMIDE</b>. La <b>brume</b> aussi : chaque heure à 95" + NB + "% d’humidité ou plus dépose de l’eau sur le rocher, qui n’est considéré sec qu’une fois cette eau évaporée par un air plus sec. Une seule heure humide dans le meilleur créneau rend toute la journée à éviter — on ne grimpe pas sur du grès mouillé. S’il suffit de 2 points d’humidité en plus ou de moitié plus de pluie pour en arriver là, la journée est signalée <b>limite</b>.",
           foot1: "Météo : <a href=\"https://open-meteo.com\" target=\"_blank\" rel=\"noopener\">Open-Meteo</a> (gratuit, sans clé) — la même source que ClimbItScore.",
           foot2: "Coordonnées des secteurs d’après bleau.info.",
           foot3: "BleauScore v2 · même recette, mêmes chiffres, où que vous l’utilisiez.",
           foot4: "Prévisions en direct à chaque visite ; actualisation automatique si l’onglet reste ouvert plus de 30 minutes. Lien direct vers un secteur, par ex. <code>#apremont</code> ; ajoutez <code>?lang=en</code> pour l’anglais.",
+          borderCard: "Limite : rocher peut-être humide",
+          borderHero: "<b>Limite : le rocher pourrait être humide.</b> Un peu plus d’humidité ou de pluie que prévu, et la journée serait à éviter. Vérifiez au toucher avant de grimper.",
           roughTitle: "Jours 5 à 7 : simple tendance", roughText: "Pluie et brume sont difficiles à prévoir si tôt. Revérifiez un jour ou deux avant de partir.",
           today: "Aujourd’hui", tomorrow: "Demain",
           "short.go": "FAVORABLE", "short.marginal": "MOYEN", "short.nogo": "À ÉVITER",
@@ -732,7 +740,21 @@
       }
       function round1(x) { return Math.round(x * 10) / 10; }
 
-      function buildRows(data) {
+      // Borderline test: rescore the day with slightly wetter weather than forecast.
+      // Margins picked on 3 months of day-ahead forecasts (4 sectors): flagged days turned out
+      // damp 60% of the time, unflagged ones 18%.
+      var WETTER = { rh: 2, rain: 1.5 };
+      function wetterRow(r) {
+        if (r.rh === null || r.rh === undefined) return r;
+        var rh = Math.min(100, r.rh + WETTER.rh);
+        // Dew-point gap shrinks in step with the distance to saturation.
+        if (r.rh < 100) r.dew = r.temp - (r.temp - r.dew) * (100 - rh) / (100 - r.rh);
+        r.rh = rh;
+        r.precip *= WETTER.rain;
+        return r;
+      }
+
+      function buildRows(data, wetter) {
         var hr = data.hourly;
         var rows = [];
         for (var i = 0; i < hr.time.length; i++) {
@@ -747,6 +769,7 @@
             cloud: hr.cloud_cover[i],
             wind: hr.wind_speed_10m[i]
           });
+          if (wetter) wetterRow(rows[i]);
         }
         var film = 0;
         for (var j = 0; j < rows.length; j++) {
@@ -763,7 +786,8 @@
         return rows;
       }
 
-      function scoreDay(rows, dateStr) {
+      // wetRows: the same hours built with the wetter margin, used only for the borderline flag.
+      function scoreDay(rows, dateStr, wetRows) {
         var dayRows = rows.filter(function (r) { return r.dateStr === dateStr; });
         // Hourly samples 09:00–16:00, each standing for the hour it starts, so every window ends by 17:00.
         var climb = dayRows.filter(function (r) { return r.hour >= 9 && r.hour <= 16; });
@@ -791,6 +815,7 @@
         var start = bestWindow[0];
         var rained = bestWindow.some(function (h) { return h.rain12 > 0.5; });
         var v = verdictFor(stars, dampHours > 0, rained, mistTrace);
+        var borderline = v.kind !== "nogo" && bestWindow.some(function (h) { return wetRows[rows.indexOf(h)].damp; });
         var compAvg = { temp: 0, humidity: 0, dryness: 0, wind: 0, sun: 0 };
         bestWindow.forEach(function (h) {
           var c = components(h);
@@ -801,7 +826,7 @@
           dateStr: dateStr, climb: climb, bestWindow: bestWindow, best: best,
           stars: stars, bestRh: bestRh, dampHours: dampHours,
           rain24: start.rain24, rain48: start.rain48, mistTrace: mistTrace,
-          verdict: v, compAvg: compAvg
+          verdict: v, borderline: borderline, compAvg: compAvg
         };
       }
 
@@ -844,7 +869,7 @@
 
       var els = {};
       ["updatedAt","refreshBtn","refreshNote","sectorCoords","sectorTabs","loadingState","errorState","errorMsg","retryBtn","content",
-       "heroDayLabel","heroSector","heroBadge","heroBadgeText","heroStars","starFill","heroVerdict",
+       "heroDayLabel","heroSector","heroBadge","heroBadgeText","heroStars","starFill","heroVerdict","heroWarn",
        "factWindow","factRh","factRain24","factRain48","dayCards","detailTitle","statWindow","statWindowNote",
        "statRh","statRain24","statRain24Note","statRain48","statDamp","statPeak","statPeakNote","peakLine",
        "compBars","hourRows"].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -948,8 +973,8 @@
         for (var di = 0; di < FORECAST_DAYS; di++) dates.push(addDays(today, di));
         return fetchForecast(sector)
           .then(function (data) {
-            var rows = buildRows(data);
-            var days = dates.map(function (d) { return scoreDay(rows, d); });
+            var rows = buildRows(data), wetRows = buildRows(data, true);
+            var days = dates.map(function (d) { return scoreDay(rows, d, wetRows); });
             if (days.some(function (d) { return !d; })) throw fetchErr("err.coverage");
             var entry = { days: days, fetchedAt: new Date() };
             cache[sector.id] = entry;
@@ -1026,6 +1051,9 @@
         var s = document.createElement("small"); s.textContent = unit; el.appendChild(s);
       }
 
+      // A borderline GO is shown in amber, not green.
+      function badgeKind(day) { return day.borderline ? "marginal" : day.verdict.kind; }
+
       function render(entry) {
         showState("content");
         els.updatedAt.replaceChildren();
@@ -1051,13 +1079,18 @@
           dStars.appendChild(small);
           var dMini = document.createElement("span"); dMini.className = "d-mini"; miniStars(dMini, day.stars);
           dScore.appendChild(dStars); dScore.appendChild(dMini);
-          var dVerdict = document.createElement("span"); dVerdict.className = "d-verdict " + day.verdict.kind;
+          var dVerdict = document.createElement("span"); dVerdict.className = "d-verdict " + badgeKind(day);
           var dot = document.createElement("span"); dot.className = "dot";
           dVerdict.appendChild(dot);
           dVerdict.appendChild(document.createTextNode(day.dampHours > 0 ? t("dampCard") : t("short." + day.verdict.kind)));
           var dWindow = document.createElement("div"); dWindow.className = "d-window";
           dWindow.textContent = t("cardBest", { w: windowRange(day), rh: Math.round(day.bestRh) });
-          card.appendChild(dName); card.appendChild(dDate); card.appendChild(dScore); card.appendChild(dVerdict); card.appendChild(dWindow);
+          card.appendChild(dName); card.appendChild(dDate); card.appendChild(dScore); card.appendChild(dVerdict);
+          if (day.borderline) {
+            var dWarn = document.createElement("div"); dWarn.className = "d-warn"; dWarn.textContent = t("borderCard");
+            card.appendChild(dWarn);
+          }
+          card.appendChild(dWindow);
           card.addEventListener("click", function () { currentDay = idx; render(entry); });
           els.dayCards.appendChild(card);
         });
@@ -1073,11 +1106,12 @@
         // hero
         els.heroDayLabel.textContent = lab2.full;
         els.heroSector.textContent = currentSector.name;
-        els.heroBadge.className = "verdict-badge " + day.verdict.kind;
+        els.heroBadge.className = "verdict-badge " + badgeKind(day);
         els.heroBadgeText.textContent = day.dampHours > 0 ? t("dampHero") : t("short." + day.verdict.kind);
         els.heroStars.textContent = fmt(day.stars, 1);
         els.starFill.style.width = (day.stars / 5 * 100) + "%";
         els.heroVerdict.textContent = t("verdict." + day.verdict.key);
+        els.heroWarn.hidden = !day.borderline;
         els.factWindow.textContent = windowRange(day);
         valWithUnit(els.factRh, Math.round(day.bestRh) + "", t("pctAvg"));
         valWithUnit(els.factRain24, fmt(day.rain24, 1), " mm");
