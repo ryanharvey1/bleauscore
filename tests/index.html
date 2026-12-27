@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>BleauScore tests</title>
+  <style>
+    :root{color-scheme:light dark}
+    body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px 16px}
+    h1{font-size:22px;margin:0 0 4px}
+    ul{list-style:none;padding:0}
+    li{padding:8px 0;border-top:1px solid #8884}
+    li b{display:inline-block;width:3.4em}
+    .pass b{color:#2e8b57}.fail b{color:#d9483b}
+    .err{display:block;margin-left:3.4em;color:#d9483b}
+    iframe{display:none}
+  </style>
+</head>
+<body>
+  <h1>BleauScore tests</h1>
+  <p id="summary" role="status">Running…</p>
+  <ul id="results"></ul>
+  <script src="weather.js"></script>
+  <script src="scoring-tests.js"></script>
+  <script>
+    "use strict";
+    var summary = document.getElementById("summary");
+    function show(site) {
+      var results = runTests(site), failed = results.filter(function (r) { return !r.ok; }).length;
+      results.forEach(function (r) {
+        var li = document.createElement("li"), b = document.createElement("b");
+        li.className = r.ok ? "pass" : "fail";
+        b.textContent = r.ok ? "Pass" : "FAIL";
+        li.append(b, r.name);
+        if (!r.ok) { var e = document.createElement("span"); e.className = "err"; e.textContent = r.error; li.append(e); }
+        document.getElementById("results").append(li);
+      });
+      summary.textContent = failed ? failed + " of " + results.length + " tests failed" : "All " + results.length + " tests passed";
+      document.title = (failed ? "FAIL" : "Pass") + " · BleauScore tests";
+    }
+    // Load the real page, bypassing the browser's saved copy, and test its own functions.
+    var frame = document.createElement("iframe");
+    frame.onload = function () {
+      var site = null;
+      try { if (typeof frame.contentWindow.scoreDay === "function") site = frame.contentWindow; } catch (e) { /* blocked on file:// */ }
+      if (site) show(site);
+      else summary.textContent = "Couldn’t load index.html. Open this page through a web server (run tests/serve.ps1), not as a file.";
+    };
+    frame.src = "../index.html?test=" + Date.now();
+    document.body.append(frame);
+  </script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+"use strict";
+// Each test gets `site`: the window of the real index.html, so these run the code that is published.
+
+function check(ok, message) { if (!ok) throw new Error(message); }
+function equal(actual, expected, what) {
+  check(actual === expected, what + ": expected " + JSON.stringify(expected) + ", got " + JSON.stringify(actual));
+}
+
+// Four made-up days of steady, good weather; `change(row, i)` edits hour i. Day 4 (hours 72-95) is scored.
+var MADE_UP_DAYS = ["2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04"];
+function madeUp(change) {
+  var h = { time: [], temperature_2m: [], relative_humidity_2m: [], dew_point_2m: [], precipitation: [], cloud_cover: [], wind_speed_10m: [] };
+  for (var i = 0; i < 96; i++) {
+    var r = { temp: 10, rh: 60, dew: 3, rain: 0, cloud: 20, wind: 10 };
+    if (change) change(r, i);
+    h.time.push(MADE_UP_DAYS[Math.floor(i / 24)] + "T" + (i % 24 < 10 ? "0" : "") + (i % 24) + ":00");
+    h.temperature_2m.push(r.temp); h.relative_humidity_2m.push(r.rh); h.dew_point_2m.push(r.dew);
+    h.precipitation.push(r.rain); h.cloud_cover.push(r.cloud); h.wind_speed_10m.push(r.wind);
+  }
+  return { hourly: h };
+}
+function score(site, data, date) {
+  return site.scoreDay(site.buildRows(data), date || MADE_UP_DAYS[3], site.buildRows(data, true));
+}
+function realDay(site, date) { return score(site, WEATHER[date], date); }
+
+var TESTS = [
+  // ---- real days ----
+  ["26 Dec 2026: mist left puddles without any rain, so it must be a no-go", function (site) {
+    var d = realDay(site, "2026-12-26");
+    equal(d.rain48, 0, "rain in 48 h");
+    equal(d.verdict.kind, "nogo", "verdict");
+    equal(d.verdict.key, "mist", "reason");
+  }],
+  ["4 Feb 2026: the day after 10 mm of rain is a no-go, though little fell in the last 24 h", function (site) {
+    var d = realDay(site, "2026-02-04");
+    check(d.rain24 < 0.5, "rain in 24 h should be under 0.5 mm, got " + d.rain24);
+    equal(d.verdict.key, "damp", "reason");
+    equal(d.soaked, true, "soaked");
+  }],
+  ["8 Oct 2026: heavy rain, then a warm dry day, is climbable by the afternoon", function (site) {
+    var d = realDay(site, "2026-10-08");
+    equal(d.verdict.kind, "marginal", "verdict");
+    check(d.bestWindow[0].hour >= 12, "window should start after noon, got " + d.bestWindow[0].timeStr);
+  }],
+  ["18 Mar 2026: a cool, dry day is a clear GO", function (site) {
+    var d = realDay(site, "2026-03-18");
+    equal(d.verdict.kind, "go", "verdict");
+    equal(d.borderline, false, "borderline");
+    check(d.stars >= 4.5, "score should be at least 4.5, got " + d.stars);
+  }],
+  ["14 Nov 2026: a damp morning does not sink a dry afternoon", function (site) {
+    var d = realDay(site, "2026-11-14");
+    equal(d.climb[0].damp, true, "09:00 damp");
+    equal(d.dampHours, 0, "damp hours in the window");
+    equal(d.verdict.kind, "go", "verdict");
+  }],
+  ["20 Jan 2026: a GO that only just escapes a no-go is marked borderline", function (site) {
+    var d = realDay(site, "2026-01-20");
+    equal(d.verdict.kind, "go", "verdict");
+    equal(d.borderline, true, "borderline");
+  }],
+
+  // ---- made-up weather, one rule at a time ----
+  ["Steady good weather is a GO and not borderline", function (site) {
+    var d = score(site, madeUp());
+    equal(d.verdict.kind, "go", "verdict");
+    equal(d.borderline, false, "borderline");
+  }],
+  ["More than 0.5 mm in the last 12 h is a no-go; 0.3 mm is not", function (site) {
+    var rainAt8 = function (mm) { return madeUp(function (r, i) { if (i === 80) r.rain = mm; }); };
+    equal(score(site, rainAt8(0.6)).verdict.key, "damp", "0.6 mm");
+    check(score(site, rainAt8(0.3)).verdict.kind !== "nogo", "0.3 mm should not be a no-go");
+  }],
+  ["Heavy rain keeps the rock wet past 12 h in damp air, but not in dry air", function (site) {
+    var rainThen = function (rh, dew) { return madeUp(function (r, i) { r.rh = rh; r.dew = dew; if (i === 66) r.rain = 10; }); };
+    // Rain at 18:00 the evening before, so from 06:00 the 12-hour rule no longer applies.
+    equal(score(site, rainThen(92, 8.8)).soaked, true, "soaked at 92% humidity");
+    equal(score(site, rainThen(50, 0)).soaked, false, "soaked at 50% humidity");
+  }],
+  ["A night of mist wets the rock; the same night at 90% does not", function (site) {
+    var night = function (rh, dew) { return madeUp(function (r, i) { r.rh = 88; r.dew = 8.1; if (i >= 60 && i < 81) { r.rh = rh; r.dew = dew; } }); };
+    var misty = site.buildRows(night(98, 9.7)), clear = site.buildRows(night(90, 8.4));
+    check(misty[81].film > site.MIST.wet, "film after mist should be over " + site.MIST.wet + ", got " + misty[81].film);
+    equal(clear[81].film, 0, "film after a 90% night");
+  }],
+  ["The best window avoids damp hours, even when a damp hour scores higher", function (site) {
+    // A freezing, overcast morning that is dry, then rain at noon and an afternoon that is mild and clear but wet.
+    var d = score(site, madeUp(function (r, i) {
+      if (i < 84) { r.temp = -1; r.dew = -8; r.cloud = 100; }
+      if (i === 84) r.rain = 2;
+    }));
+    var wetHour = d.climb[d.climb.length - 1];
+    check(wetHour.damp && wetHour.score > d.bestWindow[0].score, "the test needs a damp hour that outscores the dry ones");
+    equal(d.dampHours, 0, "damp hours in the window");
+    equal(d.bestWindow[2].hour, 11, "last hour of the window");
+    equal(d.best.damp, false, "peak hour damp");
+  }],
+  ["Rain in every climbing hour is a no-go", function (site) {
+    equal(score(site, madeUp(function (r, i) { if (i >= 72) r.rain = 1; })).verdict.kind, "nogo", "verdict");
+  }],
+  ["Average humidity of 90% or more caps the score at 3.0", function (site) {
+    var d = score(site, madeUp(function (r) { r.rh = 91; r.dew = 7; }));
+    check(d.stars <= 3.0, "score should be at most 3.0, got " + d.stars);
+  }],
+  ["A no-go is never also marked borderline", function (site) {
+    var d = score(site, madeUp(function (r, i) { if (i >= 72) r.rain = 1; }));
+    equal(d.borderline, false, "borderline");
+  }],
+  ["Windows stay between 09:00 and 17:00", function (site) {
+    var d = score(site, madeUp());
+    equal(d.climb[0].hour, 9, "first hour");
+    equal(d.climb[d.climb.length - 1].hour, 16, "last hour");
+  }],
+
+  // ---- text ----
+  ["English and French have the same set of texts", function (site) {
+    var en = Object.keys(site.STR.en), fr = Object.keys(site.STR.fr);
+    var missing = en.filter(function (k) { return fr.indexOf(k) < 0; }).concat(fr.filter(function (k) { return en.indexOf(k) < 0; }));
+    equal(missing.join(", "), "", "keys in only one language");
+  }]
+];
+
+function runTests(site) {
+  return TESTS.map(function (t) {
+    try { t[1](site); return { name: t[0], ok: true }; }
+    catch (e) { return { name: t[0], ok: false, error: e.message }; }
+  });
+}
