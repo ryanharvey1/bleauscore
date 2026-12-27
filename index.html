@@ -205,6 +205,9 @@
         background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius-card);
         padding:14px 15px 12px;box-shadow:var(--shadow);color:var(--ink);
       }
+      .day-card.rough{border-style:dashed}
+      .rough-note{margin:0;padding:14px 4px 12px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+      .rough-note b{display:block;color:var(--ink);margin-bottom:3px}
       .day-card:hover{border-color:var(--line-strong)}
       .day-card[aria-pressed="true"]{border-color:var(--sand);box-shadow:0 0 0 1.5px var(--sand),var(--shadow)}
       .day-card .d-name{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -497,6 +500,7 @@
           foot2: "Sector coordinates follow bleau.info.",
           foot3: "BleauScore v2 · same recipe, same numbers, wherever you run it.",
           foot4: "Live forecast on every visit; refreshes itself if the tab sits open for more than 30 minutes. Link to a sector directly, e.g. <code>#apremont</code>; add <code>?lang=fr</code> for French.",
+          roughTitle: "Days 5–7 are a rough guide", roughText: "Rain and mist are hard to call this far out. Check again a day or two before you go.",
           today: "Today", tomorrow: "Tomorrow",
           "short.go": "GO", "short.marginal": "MARGINAL", "short.nogo": "NO-GO",
           dampCard: "NO-GO · DAMP", dampHero: "NO-GO · DAMP ROCK",
@@ -533,7 +537,7 @@
           noteFailedNone: "No forecast could be loaded — check your connection and tap Refresh again.",
           "err.timeout": "the request timed out",
           "err.http": "Open-Meteo returned {s}",
-          "err.coverage": "the forecast didn’t cover the next four days",
+          "err.coverage": "the forecast didn’t cover the next seven days",
           "err.network": "network error",
           "note.canon": "via Bois-le-Roi · GR1 walk-in",
           "note.cuvier": "the classic first sector",
@@ -587,6 +591,7 @@
           foot2: "Coordonnées des secteurs d’après bleau.info.",
           foot3: "BleauScore v2 · même recette, mêmes chiffres, où que vous l’utilisiez.",
           foot4: "Prévisions en direct à chaque visite ; actualisation automatique si l’onglet reste ouvert plus de 30 minutes. Lien direct vers un secteur, par ex. <code>#apremont</code> ; ajoutez <code>?lang=en</code> pour l’anglais.",
+          roughTitle: "Jours 5 à 7 : simple tendance", roughText: "Pluie et brume sont difficiles à prévoir si tôt. Revérifiez un jour ou deux avant de partir.",
           today: "Aujourd’hui", tomorrow: "Demain",
           "short.go": "FAVORABLE", "short.marginal": "MOYEN", "short.nogo": "À ÉVITER",
           dampCard: "ROCHER HUMIDE", dampHero: "À ÉVITER · ROCHER HUMIDE",
@@ -623,7 +628,7 @@
           noteFailedNone: "Aucune prévision n’a pu être chargée — vérifiez votre connexion et appuyez de nouveau sur Actualiser.",
           "err.timeout": "délai dépassé",
           "err.http": "Open-Meteo a répondu {s}",
-          "err.coverage": "les prévisions ne couvrent pas les quatre prochains jours",
+          "err.coverage": "les prévisions ne couvrent pas les sept prochains jours",
           "err.network": "erreur réseau",
           "note.canon": "par Bois-le-Roi · accès par le GR1",
           "note.cuvier": "le secteur classique pour débuter",
@@ -833,6 +838,8 @@
       var cache = {};           // sectorId -> { fetchedAt, days: [scoreDay...] }
       var currentSector = SECTORS[0];
       var currentDay = 0;
+      var FORECAST_DAYS = 7;
+      var ROUGH_FROM = 4;       // day index from which the forecast is only a rough guide (days 5-7)
       var lastError = null;     // { key, vars } for re-rendering the error in another language
 
       var els = {};
@@ -845,7 +852,7 @@
       function apiUrl(sector) {
         return "https://api.open-meteo.com/v1/forecast?latitude=" + sector.lat + "&longitude=" + sector.lon +
           "&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,cloud_cover,wind_speed_10m" +
-          "&past_days=3&forecast_days=5&timezone=Europe%2FParis&_=" + Date.now();
+          "&past_days=3&forecast_days=" + (FORECAST_DAYS + 1) + "&timezone=Europe%2FParis&_=" + Date.now();
       }
       function fetchErr(key, vars) { var e = new Error(key); e.i18n = { key: key, vars: vars }; return e; }
 
@@ -938,7 +945,7 @@
         // Re-anchor "today" at fetch time so a page left open overnight scores the right days.
         var today = parisTodayStr();
         var dates = [];
-        for (var di = 0; di < 4; di++) dates.push(addDays(today, di));
+        for (var di = 0; di < FORECAST_DAYS; di++) dates.push(addDays(today, di));
         return fetchForecast(sector)
           .then(function (data) {
             var rows = buildRows(data);
@@ -1033,7 +1040,7 @@
           var lab = dayLabel(day.dateStr, idx);
           var card = document.createElement("button");
           card.type = "button";
-          card.className = "day-card";
+          card.className = "day-card" + (idx >= ROUGH_FROM ? " rough" : "");
           card.setAttribute("aria-pressed", idx === currentDay ? "true" : "false");
           var dName = document.createElement("div"); dName.className = "d-name"; dName.textContent = lab.name;
           var dDate = document.createElement("div"); dDate.className = "d-date"; dDate.textContent = shortDate(day.dateStr);
@@ -1054,6 +1061,11 @@
           card.addEventListener("click", function () { currentDay = idx; render(entry); });
           els.dayCards.appendChild(card);
         });
+        // Seven cards leave one free cell in both the 4- and 2-column grids; the note fills it.
+        var rough = document.createElement("p"); rough.className = "rough-note";
+        var roughB = document.createElement("b"); roughB.textContent = t("roughTitle");
+        rough.appendChild(roughB); rough.appendChild(document.createTextNode(t("roughText")));
+        els.dayCards.appendChild(rough);
 
         var day = entry.days[currentDay];
         var lab2 = dayLabel(day.dateStr, currentDay);
