@@ -38,6 +38,8 @@ powershell -ExecutionPolicy Bypass -File tests\serve.ps1
 
 Then open <http://localhost:8791/tests/>. Any other local web server works too, and the published site has the same page at `…/bleauscore/tests/`.
 
+GitHub also runs them on every push and marks the commit with a tick or a cross. A cross does not stop the site from publishing.
+
 If you found the rock wet on a day the site called good (or the other way round), add that day's weather to `tests/weather.js` and a test to `tests/scoring-tests.js`.
 
 ## Notes

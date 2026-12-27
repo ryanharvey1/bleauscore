@@ -1,0 +1,21 @@
+name: Scoring tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the test page in Chrome
+        run: |
+          python3 -m http.server 8791 --bind 127.0.0.1 >/dev/null 2>&1 &
+          curl -s --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8791/tests/
+          bash tests/run-headless.sh google-chrome http://127.0.0.1:8791/tests/
