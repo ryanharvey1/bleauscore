@@ -490,17 +490,19 @@
           howTitle: "How BleauScore works",
           how1: "<b>Temperature · 35%</b> — full marks between 5 °C and 12 °C, Font’s prime friction band. Falls away to zero below −2 °C and above 25 °C.",
           how2: "<b>Humidity · 25%</b> — full marks at 50% RH or under, sliding to zero at 100%. If the dew point sits within 2 °C of the air temperature, the score is cut further: that’s condensation and fog on the rock.",
-          how3: "<b>Dryness · 25%</b> — driven by rain in the last 12 and 24 hours. More than 0.5&nbsp;mm in the last 12 hours zeroes this component outright.",
+          how3: "<b>Dryness · 25%</b> — driven by rain in the last 12 and 24 hours. More than 0.5&nbsp;mm in the last 12 hours zeroes this component outright, and so does rock still wet from mist.",
           how4: "<b>Sun · 10% &amp; wind · 5%</b> — clear sky (under 30% cloud) helps the rock dry; a light 5–20&nbsp;km/h breeze helps too. Strong wind over 30&nbsp;km/h costs points.",
-          rule: "<b>The hard rule:</b> rain over 0.5&nbsp;mm in the last 12 hours, or humidity at 95%+ with the dew point at the air temperature, flags an hour <b>DAMP</b>. Any damp hour inside the day’s best window makes the whole day a no-go — don’t climb wet sandstone.",
+          rule: "<b>The hard rule:</b> rain over 0.5&nbsp;mm in the last 12 hours, or humidity at 95%+ with the dew point at the air temperature, flags an hour <b>DAMP</b>. So does <b>mist</b>: every hour at 95%+ humidity leaves water on the rock, and it only counts as dry once drier air has had time to evaporate it. Any damp hour inside the day’s best window makes the whole day a no-go — don’t climb wet sandstone.",
           foot1: "Weather: <a href=\"https://open-meteo.com\" target=\"_blank\" rel=\"noopener\">Open-Meteo</a> (free, no key) — the same source ClimbItScore uses.",
           foot2: "Sector coordinates follow bleau.info.",
-          foot3: "BleauScore v1 · same recipe, same numbers, wherever you run it.",
+          foot3: "BleauScore v2 · same recipe, same numbers, wherever you run it.",
           foot4: "Live forecast on every visit; refreshes itself if the tab sits open for more than 30 minutes. Link to a sector directly, e.g. <code>#apremont</code>; add <code>?lang=fr</code> for French.",
           today: "Today", tomorrow: "Tomorrow",
           "short.go": "GO", "short.marginal": "MARGINAL", "short.nogo": "NO-GO",
           dampCard: "NO-GO · DAMP", dampHero: "NO-GO · DAMP ROCK",
           "verdict.damp": "NO-GO — rock likely damp, do not climb sandstone",
+          "verdict.mist": "NO-GO — rock likely wet from mist, even without rain",
+          "verdict.drying": "MARGINAL — rock may still be drying after mist, check it by touch",
           "verdict.go": "GO — good conditions",
           "verdict.marginal": "MARGINAL — climbable, pick sunny sectors, easy circuits",
           "verdict.poor": "NO-GO — poor conditions",
@@ -511,6 +513,8 @@
           detailTitle: "{d} — the detail",
           windowNote: "Peak hour {t} at {s}/5",
           rainNone: "Bone dry for a full day — the best starting point there is",
+          rainNoneMist: "No rain, but mist has left the rock wet",
+          rainTraceMist: "Little rain, but mist has left the rock wet",
           rainTrace: "A trace — surface damp possible early, should clear",
           rainSoak: "Enough to soak the sandstone; allow serious drying time",
           peakNote: "{s}/5 in that single hour",
@@ -576,17 +580,19 @@
           howTitle: "Comment fonctionne le BleauScore",
           how1: "<b>Température · 35" + NB + "%</b> — note maximale entre 5" + NB + "°C et 12" + NB + "°C, la plage d’adhérence idéale à Bleau. Elle tombe à zéro sous −2" + NB + "°C et au-dessus de 25" + NB + "°C.",
           how2: "<b>Humidité · 25" + NB + "%</b> — note maximale à 50" + NB + "% d’HR ou moins, jusqu’à zéro à 100" + NB + "%. Si le point de rosée est à moins de 2" + NB + "°C de la température de l’air, la note baisse encore : c’est la condensation et le brouillard sur le rocher.",
-          how3: "<b>Sécheresse · 25" + NB + "%</b> — dépend de la pluie des 12 et 24 dernières heures. Plus de 0,5" + NB + "mm sur les 12 dernières heures met ce critère à zéro.",
+          how3: "<b>Sécheresse · 25" + NB + "%</b> — dépend de la pluie des 12 et 24 dernières heures. Plus de 0,5" + NB + "mm sur les 12 dernières heures met ce critère à zéro, tout comme un rocher encore mouillé par la brume.",
           how4: "<b>Soleil · 10" + NB + "% et vent · 5" + NB + "%</b> — un ciel dégagé (moins de 30" + NB + "% de nuages) aide le rocher à sécher, une brise légère de 5 à 20" + NB + "km/h aussi. Un vent fort au-delà de 30" + NB + "km/h coûte des points.",
-          rule: "<b>La règle absolue :</b> plus de 0,5" + NB + "mm de pluie sur les 12 dernières heures, ou une humidité de 95" + NB + "% et plus avec le point de rosée à la température de l’air, classe une heure <b>HUMIDE</b>. Une seule heure humide dans le meilleur créneau rend toute la journée à éviter — on ne grimpe pas sur du grès mouillé.",
+          rule: "<b>La règle absolue :</b> plus de 0,5" + NB + "mm de pluie sur les 12 dernières heures, ou une humidité de 95" + NB + "% et plus avec le point de rosée à la température de l’air, classe une heure <b>HUMIDE</b>. La <b>brume</b> aussi : chaque heure à 95" + NB + "% d’humidité ou plus dépose de l’eau sur le rocher, qui n’est considéré sec qu’une fois cette eau évaporée par un air plus sec. Une seule heure humide dans le meilleur créneau rend toute la journée à éviter — on ne grimpe pas sur du grès mouillé.",
           foot1: "Météo : <a href=\"https://open-meteo.com\" target=\"_blank\" rel=\"noopener\">Open-Meteo</a> (gratuit, sans clé) — la même source que ClimbItScore.",
           foot2: "Coordonnées des secteurs d’après bleau.info.",
-          foot3: "BleauScore v1 · même recette, mêmes chiffres, où que vous l’utilisiez.",
+          foot3: "BleauScore v2 · même recette, mêmes chiffres, où que vous l’utilisiez.",
           foot4: "Prévisions en direct à chaque visite ; actualisation automatique si l’onglet reste ouvert plus de 30 minutes. Lien direct vers un secteur, par ex. <code>#apremont</code> ; ajoutez <code>?lang=en</code> pour l’anglais.",
           today: "Aujourd’hui", tomorrow: "Demain",
           "short.go": "FAVORABLE", "short.marginal": "MOYEN", "short.nogo": "À ÉVITER",
           dampCard: "ROCHER HUMIDE", dampHero: "À ÉVITER · ROCHER HUMIDE",
           "verdict.damp": "À ÉVITER — rocher probablement humide, ne grimpez pas sur le grès",
+          "verdict.mist": "À ÉVITER — rocher probablement mouillé par la brume, même sans pluie",
+          "verdict.drying": "MOYEN — le rocher sèche peut-être encore après la brume, vérifiez au toucher",
           "verdict.go": "FAVORABLE — bonnes conditions",
           "verdict.marginal": "MOYEN — grimpable, choisissez des secteurs ensoleillés et des circuits faciles",
           "verdict.poor": "À ÉVITER — mauvaises conditions",
@@ -597,6 +603,8 @@
           detailTitle: "{d} — le détail",
           windowNote: "Meilleure heure : {t}, {s}/5",
           rainNone: "Sec depuis 24 heures — le meilleur point de départ possible",
+          rainNoneMist: "Pas de pluie, mais la brume a mouillé le rocher",
+          rainTraceMist: "Peu de pluie, mais la brume a mouillé le rocher",
           rainTrace: "Quelques traces — surface humide possible tôt, devrait sécher",
           rainSoak: "Assez pour détremper le grès ; prévoyez un long séchage",
           peakNote: "{s}/5 sur cette seule heure",
@@ -644,8 +652,9 @@
       function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
       /* ============================================================
-         BleauScore v1 — faithful port of font_score.py
-         Same components, weights, caps and verdicts.
+         BleauScore v2 — font_score.py's components, weights and caps,
+         plus a memory of mist: moisture that settles on the rock in
+         saturated air stays there until drier air has evaporated it.
          ============================================================ */
 
       var SECTORS = [
@@ -665,8 +674,21 @@
         if (dew !== null && dew !== undefined && t - dew <= 2.0) s *= 0.6;
         return s;
       }
-      function drynessScore(rain24, rain12) {
-        if (rain12 > 0.5) return 0.0;
+      // Water left on the rock by mist, in mm. Saturated air adds to it hour by hour;
+      // drier air removes it in proportion to its vapour-pressure deficit.
+      // Tuned on 26 Dec 2026: 0 mm of rain, but 16 h at 95%+ RH left puddles all day.
+      var MIST = { rh: 95, gain: 0.02, max: 0.2, evap: 0.2, wet: 0.05, trace: 0.01 };
+      function vapourDeficit(t, rh) { // kPa
+        return 0.6108 * Math.exp(17.27 * t / (t + 237.3)) * (1 - rh / 100);
+      }
+      function nextFilm(film, t, rh) {
+        if (t === null || t === undefined || rh === null || rh === undefined) return film;
+        if (rh >= MIST.rh) return Math.min(MIST.max, film + MIST.gain);
+        return Math.max(0, film - MIST.evap * vapourDeficit(t, rh));
+      }
+      function drynessScore(rain24, rain12, film) {
+        if (rain12 > 0.5 || film > MIST.wet) return 0.0;
+        if (film > MIST.trace) return rain24 <= 3 ? 0.3 : 0.1;
         if (rain24 <= 0) return 1.0;
         if (rain24 <= 1) return 0.6;
         if (rain24 <= 3) return 0.3;
@@ -687,7 +709,7 @@
         return {
           temp: tempScore(h.temp),
           humidity: humidityScore(h.rh, h.dew, h.temp),
-          dryness: drynessScore(h.rain24, h.rain12),
+          dryness: drynessScore(h.rain24, h.rain12, h.film),
           wind: windScore(h.wind),
           sun: sunScore(h.cloud)
         };
@@ -697,10 +719,10 @@
         return 0.35 * c.temp + 0.25 * c.humidity + 0.25 * c.dryness + 0.05 * c.wind + 0.10 * c.sun;
       }
       // Language-neutral verdict; text is looked up at render time.
-      function verdictFor(stars, damp) {
-        if (damp) return { kind: "nogo", key: "damp" };
+      function verdictFor(stars, damp, rained, mistTrace) {
+        if (damp) return { kind: "nogo", key: rained ? "damp" : "mist" };
         if (stars >= 3.5) return { kind: "go", key: "go" };
-        if (stars >= 2.5) return { kind: "marginal", key: "marginal" };
+        if (stars >= 2.5) return { kind: "marginal", key: mistTrace ? "drying" : "marginal" };
         return { kind: "nogo", key: "poor" };
       }
       function round1(x) { return Math.round(x * 10) / 10; }
@@ -721,14 +743,17 @@
             wind: hr.wind_speed_10m[i]
           });
         }
+        var film = 0;
         for (var j = 0; j < rows.length; j++) {
           var s12 = 0, s24 = 0, s48 = 0, k;
           for (k = Math.max(0, j - 11); k <= j; k++) s12 += rows[k].precip;
           for (k = Math.max(0, j - 23); k <= j; k++) s24 += rows[k].precip;
           for (k = Math.max(0, j - 47); k <= j; k++) s48 += rows[k].precip;
           rows[j].rain12 = s12; rows[j].rain24 = s24; rows[j].rain48 = s48;
+          film = nextFilm(film, rows[j].temp, rows[j].rh);
+          rows[j].film = film;
           rows[j].score = hourScore(rows[j]);
-          rows[j].damp = rows[j].rain12 > 0.5 || (rows[j].rh >= 95 && rows[j].dew >= rows[j].temp - 0.5);
+          rows[j].damp = rows[j].rain12 > 0.5 || film > MIST.wet || (rows[j].rh >= 95 && rows[j].dew >= rows[j].temp - 0.5);
         }
         return rows;
       }
@@ -749,7 +774,8 @@
         if (!bestWindow) { bestWindow = climb.slice(0, Math.min(3, climb.length)); bestAvg = bestWindow.reduce(function (a, h) { return a + h.score; }, 0) / bestWindow.length; }
         var stars = round1(bestAvg * 5);
         var bestRh = bestWindow.reduce(function (a, h) { return a + h.rh; }, 0) / bestWindow.length;
-        if (bestRh >= 90) stars = Math.min(stars, 3.0);
+        var mistTrace = bestWindow.some(function (h) { return h.film > MIST.trace; });
+        if (bestRh >= 90 || mistTrace) stars = Math.min(stars, 3.0);
         // Peak hour: the highest-scoring dry hour, so it never points at a damp hour the window avoided.
         var best = null;
         climb.forEach(function (h) {
@@ -758,7 +784,8 @@
         var dampHours = bestWindow.filter(function (h) { return h.damp; }).length;
         // Rain totals are the 24 h / 48 h leading up to the start of the best window.
         var start = bestWindow[0];
-        var v = verdictFor(stars, dampHours > 0);
+        var rained = bestWindow.some(function (h) { return h.rain12 > 0.5; });
+        var v = verdictFor(stars, dampHours > 0, rained, mistTrace);
         var compAvg = { temp: 0, humidity: 0, dryness: 0, wind: 0, sun: 0 };
         bestWindow.forEach(function (h) {
           var c = components(h);
@@ -768,7 +795,7 @@
         return {
           dateStr: dateStr, climb: climb, bestWindow: bestWindow, best: best,
           stars: stars, bestRh: bestRh, dampHours: dampHours,
-          rain24: start.rain24, rain48: start.rain48,
+          rain24: start.rain24, rain48: start.rain48, mistTrace: mistTrace,
           verdict: v, compAvg: compAvg
         };
       }
@@ -818,7 +845,7 @@
       function apiUrl(sector) {
         return "https://api.open-meteo.com/v1/forecast?latitude=" + sector.lat + "&longitude=" + sector.lon +
           "&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,cloud_cover,wind_speed_10m" +
-          "&past_days=2&forecast_days=5&timezone=Europe%2FParis&_=" + Date.now();
+          "&past_days=3&forecast_days=5&timezone=Europe%2FParis&_=" + Date.now();
       }
       function fetchErr(key, vars) { var e = new Error(key); e.i18n = { key: key, vars: vars }; return e; }
 
@@ -1050,7 +1077,7 @@
         els.statWindowNote.textContent = t("windowNote", { t: day.best.timeStr, s: fmt(day.best.score * 5, 1) });
         els.statRh.textContent = Math.round(day.bestRh) + (lang === "fr" ? NB + "%" : "%");
         valWithUnit(els.statRain24, fmt(day.rain24, 1) + " ", "mm");
-        els.statRain24Note.textContent = day.rain24 <= 0 ? t("rainNone") : (day.rain24 <= 1 ? t("rainTrace") : t("rainSoak"));
+        els.statRain24Note.textContent = day.rain24 <= 0 ? t(day.mistTrace ? "rainNoneMist" : "rainNone") : (day.rain24 <= 1 ? t(day.mistTrace ? "rainTraceMist" : "rainTrace") : t("rainSoak"));
         valWithUnit(els.statRain48, fmt(day.rain48, 1) + " ", "mm");
         els.statDamp.textContent = day.dampHours + " / 3";
         els.statPeak.textContent = day.best.timeStr;
