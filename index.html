@@ -403,7 +403,7 @@
         <div class="grid-2">
           <section class="panel" data-i18n-aria="detailAria">
             <h2 id="detailTitle"></h2>
-            <p class="sub" data-i18n="detailSub"></p>
+            <p class="sub" id="detailSub"></p>
             <div class="stat-grid">
               <div class="stat"><div class="k" data-i18n="statWindowK"></div><div class="v" id="statWindow">—</div><div class="note" id="statWindowNote"></div></div>
               <div class="stat"><div class="k" data-i18n="statRhK"></div><div class="v" id="statRh">—</div><div class="note" data-i18n="statRhNote"></div></div>
@@ -423,7 +423,7 @@
         </div>
 
         <section class="panel hourly-panel" data-i18n-aria="hourlyAria">
-          <h2 data-i18n="hourlyTitle"></h2>
+          <h2 id="hourlyTitle"></h2>
           <p class="sub" data-i18n="hourlySub"></p>
           <div class="hour-head"><span data-i18n="hhTime"></span><span data-i18n="hhScore"></span><span class="h-metrics" data-i18n="hhMetrics"></span></div>
           <div id="hourRows"></div>
@@ -479,7 +479,7 @@
           detailAria: "Day detail",
           breakdownAria: "Score breakdown",
           hourlyAria: "Hour by hour",
-          detailSub: "Scored on the best contiguous 3-hour window between 09:00 and 17:00 — a damp morning doesn’t sink an afternoon that dries out.",
+          detailSub: "Scored on the best contiguous 3-hour window between {a} and {b} (daylight) — a damp morning doesn’t sink an afternoon that dries out.",
           statWindowK: "Best 3-hour window",
           statRhK: "Best-window avg RH",
           statRhNote: "≥ 90% caps the day at 3.0 — rock dries too slowly",
@@ -491,7 +491,7 @@
           statPeakK: "Peak hour",
           driveTitle: "What’s driving the score",
           driveSub: "Average component scores across the best window, weighted as BleauScore weights them.",
-          hourlyTitle: "Hour by hour · 09:00–17:00",
+          hourlyTitle: "Hour by hour · {a}–{b}", clock: "{h}:00",
           hourlySub: "Each hour scored on its own. Judge it by touch on arrival — the score is a forecast, not a promise.",
           hhTime: "Time", hhScore: "Score", hhMetrics: "Temp · RH · Dew · Wind · Cloud · Rain",
           howTitle: "How BleauScore works",
@@ -573,7 +573,7 @@
           detailAria: "Détail du jour",
           breakdownAria: "Détail de la note",
           hourlyAria: "Heure par heure",
-          detailSub: "Note calculée sur le meilleur créneau de 3 heures consécutives entre 9" + NB + "h et 17" + NB + "h — une matinée humide ne condamne pas un après-midi qui sèche.",
+          detailSub: "Note calculée sur le meilleur créneau de 3 heures consécutives entre {a} et {b} (de jour) — une matinée humide ne condamne pas un après-midi qui sèche.",
           statWindowK: "Meilleur créneau de 3" + NB + "h",
           statRhK: "HR moyenne du créneau",
           statRhNote: "≥ 90" + NB + "% plafonne la journée à 3,0 — le rocher sèche trop lentement",
@@ -585,7 +585,7 @@
           statPeakK: "Meilleure heure",
           driveTitle: "Ce qui fait la note",
           driveSub: "Note moyenne de chaque critère sur le meilleur créneau, pondérée comme dans le BleauScore.",
-          hourlyTitle: "Heure par heure · 9" + NB + "h–17" + NB + "h",
+          hourlyTitle: "Heure par heure · {a}–{b}", clock: "{h}" + NB + "h",
           hourlySub: "Chaque heure est notée séparément. Jugez au toucher en arrivant — la note est une prévision, pas une promesse.",
           hhTime: "Heure", hhScore: "Note", hhMetrics: "Temp · HR · Rosée · Vent · Nuages · Pluie",
           howTitle: "Comment fonctionne le BleauScore",
@@ -799,11 +799,33 @@
         return rows;
       }
 
+      // Climbing hours follow daylight at Fontainebleau, to the nearest hour, but never start
+      // before 07:00 or end after 22:00: about 09-17 in late December and 07-22 in June.
+      // Worked out from the date (standard solar formulas), so it needs no extra forecast data.
+      var DAYLIGHT = { lat: 48.44, lon: 2.63, earliest: 7, latest: 22 };
+      function climbingHours(dateStr) {
+        var noonUtc = new Date(dateStr + "T12:00:00Z"), rad = Math.PI / 180;
+        var dayOfYear = Math.round((noonUtc - Date.UTC(noonUtc.getUTCFullYear(), 0, 1, 12)) / 864e5);
+        var g = 2 * Math.PI * dayOfYear / 365;
+        var eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g)); // minutes
+        var decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g);
+        var lat = DAYLIGHT.lat * rad;
+        var halfDay = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat) * Math.cos(decl)) - Math.tan(lat) * Math.tan(decl)) / rad / 15; // hours
+        var parisNoon = +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(noonUtc);
+        var solarNoon = parisNoon - DAYLIGHT.lon / 15 - eqTime / 60;
+        return {
+          sunrise: solarNoon - halfDay, sunset: solarNoon + halfDay,
+          from: Math.max(DAYLIGHT.earliest, Math.round(solarNoon - halfDay)),
+          to: Math.min(DAYLIGHT.latest, Math.round(solarNoon + halfDay))
+        };
+      }
+
       // wetRows: the same hours built with the wetter margin, used only for the borderline flag.
       function scoreDay(rows, dateStr, wetRows) {
         var dayRows = rows.filter(function (r) { return r.dateStr === dateStr; });
-        // Hourly samples 09:00–16:00, each standing for the hour it starts, so every window ends by 17:00.
-        var climb = dayRows.filter(function (r) { return r.hour >= 9 && r.hour <= 16; });
+        // Each hourly sample stands for the hour it starts, so every window ends by `to`.
+        var hours = climbingHours(dateStr);
+        var climb = dayRows.filter(function (r) { return r.hour >= hours.from && r.hour < hours.to; });
         if (!climb.length) return null;
         // Prefer the best window with no damp hour; only fall back to a damp one if every window has one.
         var bestWindow = null, bestAvg = -1, bestDry = false;
@@ -837,7 +859,7 @@
         });
         Object.keys(compAvg).forEach(function (k) { compAvg[k] /= bestWindow.length; });
         return {
-          dateStr: dateStr, climb: climb, bestWindow: bestWindow, best: best,
+          dateStr: dateStr, hours: hours, climb: climb, bestWindow: bestWindow, best: best,
           stars: stars, bestRh: bestRh, dampHours: dampHours,
           rain24: start.rain24, rain48: start.rain48, mistTrace: mistTrace, soaked: soaked,
           verdict: v, borderline: borderline, compAvg: compAvg
@@ -886,7 +908,7 @@
        "heroDayLabel","heroSector","heroBadge","heroBadgeText","heroStars","starFill","heroVerdict","heroWarn",
        "factWindow","factRh","factRain24","factRain48","dayCards","detailTitle","statWindow","statWindowNote",
        "statRh","statRain24","statRain24Note","statRain48","statDamp","statPeak","statPeakNote","peakLine",
-       "compBars","hourRows"].forEach(function (id) { els[id] = document.getElementById(id); });
+       "compBars","hourRows","detailSub","hourlyTitle"].forEach(function (id) { els[id] = document.getElementById(id); });
 
       function apiUrl(sector) {
         return "https://api.open-meteo.com/v1/forecast?latitude=" + sector.lat + "&longitude=" + sector.lon +
@@ -1133,6 +1155,9 @@
 
         // detail
         els.detailTitle.textContent = t("detailTitle", { d: lab2.full });
+        var span = { a: t("clock", { h: (lang === "en" && day.hours.from < 10 ? "0" : "") + day.hours.from }), b: t("clock", { h: day.hours.to }) };
+        els.detailSub.textContent = t("detailSub", span);
+        els.hourlyTitle.textContent = t("hourlyTitle", span);
         els.statWindow.textContent = windowRange(day);
         els.statWindowNote.textContent = t("windowNote", { t: day.best.timeStr, s: fmt(day.best.score * 5, 1) });
         els.statRh.textContent = Math.round(day.bestRh) + (lang === "fr" ? NB + "%" : "%");

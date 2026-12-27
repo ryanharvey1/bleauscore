@@ -32,11 +32,18 @@ var TESTS = [
     equal(d.verdict.kind, "nogo", "verdict");
     equal(d.verdict.key, "mist", "reason");
   }],
-  ["4 Feb 2026: the day after 10 mm of rain is a no-go, though little fell in the last 24 h", function (site) {
-    var d = realDay(site, "2026-02-04");
-    check(d.rain24 < 0.5, "rain in 24 h should be under 0.5 mm, got " + d.rain24);
-    equal(d.verdict.key, "damp", "reason");
+  ["27 Nov 2026: 7 mm of rain the day before still rules it out, with no rain in the last 24 h", function (site) {
+    var d = realDay(site, "2026-11-27");
+    equal(d.rain24, 0, "rain in 24 h");
     equal(d.soaked, true, "soaked");
+    equal(d.verdict.kind, "nogo", "verdict");
+  }],
+  ["4 Feb 2026: after 10 mm of rain the rock is damp until mid-afternoon, then borderline", function (site) {
+    var d = realDay(site, "2026-02-04");
+    var noon = d.climb.filter(function (h) { return h.hour === 12; })[0];
+    equal(noon.damp, true, "12:00 damp");
+    check(d.bestWindow[0].hour >= 15, "window should start at 15:00 or later, got " + d.bestWindow[0].timeStr);
+    equal(d.borderline, true, "borderline");
   }],
   ["8 Oct 2026: heavy rain, then a warm dry day, is climbable by the afternoon", function (site) {
     var d = realDay(site, "2026-10-08");
@@ -93,7 +100,7 @@ var TESTS = [
     var wetHour = d.climb[d.climb.length - 1];
     check(wetHour.damp && wetHour.score > d.bestWindow[0].score, "the test needs a damp hour that outscores the dry ones");
     equal(d.dampHours, 0, "damp hours in the window");
-    equal(d.bestWindow[2].hour, 11, "last hour of the window");
+    check(d.bestWindow[2].hour < 12, "window should end before the rain at noon, got " + d.bestWindow[2].timeStr);
     equal(d.best.damp, false, "peak hour damp");
   }],
   ["Rain in every climbing hour is a no-go", function (site) {
@@ -107,8 +114,26 @@ var TESTS = [
     var d = score(site, madeUp(function (r, i) { if (i >= 72) r.rain = 1; }));
     equal(d.borderline, false, "borderline");
   }],
-  ["Windows stay between 09:00 and 17:00", function (site) {
-    var d = score(site, madeUp());
+  ["Climbing hours follow daylight, within 07:00-22:00", function (site) {
+    var hours = function (date) { var c = site.climbingHours(date); return c.from + "-" + c.to; };
+    equal(hours("2026-12-26"), "9-17", "late December");
+    equal(hours("2026-02-15"), "8-18", "mid-February");
+    equal(hours("2026-06-21"), "7-22", "midsummer");
+    equal(hours("2026-03-28"), "7-19", "day before the clocks go forward");
+    equal(hours("2026-03-29"), "8-20", "day the clocks go forward");
+  }],
+  ["Sunrise and sunset match Open-Meteo to within 5 minutes", function (site) {
+    // [date, sunrise, sunset] at Rocher Canon, from Open-Meteo, in Paris clock time.
+    [["2026-01-15", "08:35", "17:21"], ["2026-03-20", "06:52", "19:02"], ["2026-06-21", "05:47", "21:54"],
+     ["2026-09-23", "07:37", "19:45"], ["2026-12-26", "08:40", "16:59"]].forEach(function (x) {
+      var c = site.climbingHours(x[0]);
+      var off = function (hours, clock) { return Math.abs(hours * 60 - (+clock.slice(0, 2) * 60 + +clock.slice(3))); };
+      check(off(c.sunrise, x[1]) <= 5, x[0] + " sunrise is " + off(c.sunrise, x[1]).toFixed(1) + " min out");
+      check(off(c.sunset, x[2]) <= 5, x[0] + " sunset is " + off(c.sunset, x[2]).toFixed(1) + " min out");
+    });
+  }],
+  ["The best window stays inside the climbing hours", function (site) {
+    var d = realDay(site, "2026-12-26");
     equal(d.climb[0].hour, 9, "first hour");
     equal(d.climb[d.climb.length - 1].hour, 16, "last hour");
   }],
