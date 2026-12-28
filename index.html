@@ -498,7 +498,7 @@
           hourlySub: "Each hour scored on its own. Judge it by touch on arrival — the score is a forecast, not a promise.",
           hhTime: "Time", hhScore: "Score", hhMetrics: "Temp · RH · Dew · Wind · Cloud · Rain",
           howTitle: "How BleauScore works",
-          how1: "<b>Temperature · 35%</b> — full marks between 5 °C and 12 °C, Font’s prime friction band. Falls away to zero below −2 °C and above 25 °C.",
+          how1: "<b>Temperature · 35%</b> — full marks between 5 °C and 12 °C, Font’s prime friction band. Falls away to zero below −2 °C and above 25 °C. Past 25 °C the whole score is capped at 3.0 and keeps dropping, and anything above 30 °C is a no-go.",
           how2: "<b>Humidity · 25%</b> — full marks at 50% RH or under, sliding to zero at 100%. If the dew point sits within 2 °C of the air temperature, the score is cut further: that’s condensation and fog on the rock.",
           how3: "<b>Dryness · 25%</b> — driven by rain in the last 12 and 24 hours. More than 0.5&nbsp;mm in the last 12 hours zeroes this component outright, and so does rock still wet from earlier rain or mist.",
           how4: "<b>Sun · 10% &amp; wind · 5%</b> — clear sky (under 30% cloud) helps the rock dry; a light 5–20&nbsp;km/h breeze helps too. Strong wind over 30&nbsp;km/h costs points.",
@@ -521,6 +521,8 @@
           "verdict.drying": "MARGINAL — rock may still be drying after mist, check it by touch",
           "verdict.go": "GO — good conditions",
           "verdict.marginal": "MARGINAL — climbable, pick sunny sectors, easy circuits",
+          "verdict.warm": "MARGINAL — climbable but warm, pick shaded sectors, easy circuits",
+          "verdict.hot": "NO-GO — too hot for good friction. The rock isn’t wet, but go early or wait for a cooler day",
           "verdict.poor": "NO-GO — poor conditions",
           fetched: "Forecast fetched ", parisTime: "{t} · Paris time",
           fetchedFailed: " · latest refresh failed — showing this fetch",
@@ -595,7 +597,7 @@
           hourlySub: "Chaque heure est notée séparément. Jugez au toucher en arrivant — la note est une prévision, pas une promesse.",
           hhTime: "Heure", hhScore: "Note", hhMetrics: "Temp · HR · Rosée · Vent · Nuages · Pluie",
           howTitle: "Comment fonctionne le BleauScore",
-          how1: "<b>Température · 35" + NB + "%</b> — note maximale entre 5" + NB + "°C et 12" + NB + "°C, la plage d’adhérence idéale à Bleau. Elle tombe à zéro sous −2" + NB + "°C et au-dessus de 25" + NB + "°C.",
+          how1: "<b>Température · 35" + NB + "%</b> — note maximale entre 5" + NB + "°C et 12" + NB + "°C, la plage d’adhérence idéale à Bleau. Elle tombe à zéro sous −2" + NB + "°C et au-dessus de 25" + NB + "°C. Passé 25" + NB + "°C, la note totale est plafonnée à 3,0 et continue de baisser ; au-dessus de 30" + NB + "°C, c’est à éviter.",
           how2: "<b>Humidité · 25" + NB + "%</b> — note maximale à 50" + NB + "% d’HR ou moins, jusqu’à zéro à 100" + NB + "%. Si le point de rosée est à moins de 2" + NB + "°C de la température de l’air, la note baisse encore : c’est la condensation et le brouillard sur le rocher.",
           how3: "<b>Sécheresse · 25" + NB + "%</b> — dépend de la pluie des 12 et 24 dernières heures. Plus de 0,5" + NB + "mm sur les 12 dernières heures met ce critère à zéro, tout comme un rocher encore mouillé par la pluie ou la brume.",
           how4: "<b>Soleil · 10" + NB + "% et vent · 5" + NB + "%</b> — un ciel dégagé (moins de 30" + NB + "% de nuages) aide le rocher à sécher, une brise légère de 5 à 20" + NB + "km/h aussi. Un vent fort au-delà de 30" + NB + "km/h coûte des points.",
@@ -618,6 +620,8 @@
           "verdict.drying": "MOYEN — le rocher sèche peut-être encore après la brume, vérifiez au toucher",
           "verdict.go": "FAVORABLE — bonnes conditions",
           "verdict.marginal": "MOYEN — grimpable, choisissez des secteurs ensoleillés et des circuits faciles",
+          "verdict.warm": "MOYEN — grimpable mais chaud, choisissez des secteurs ombragés et des circuits faciles",
+          "verdict.hot": "À ÉVITER — trop chaud pour une bonne adhérence. Le rocher n’est pas mouillé, mais venez tôt ou attendez une journée plus fraîche",
           "verdict.poor": "À ÉVITER — mauvaises conditions",
           fetched: "Prévisions récupérées à ", parisTime: "{t} · heure de Paris",
           fetchedFailed: " · dernière actualisation échouée — ces données sont conservées",
@@ -747,16 +751,25 @@
           sun: sunScore(h.cloud)
         };
       }
+      // Losing the temperature marks alone still left 35 °C at about 3/5, so heat also caps the whole
+      // score: from 3.0 just past 25 °C to 2.5, the lowest MARGINAL, at 30 °C. Above 30 °C it is a no-go.
+      // The limits are a climber's judgement, not fitted to data.
+      var HEAT = { from: 25, limit: 30, warm: 15 };
+      function heatCap(t) {
+        if (t <= HEAT.from) return 1;
+        if (t <= HEAT.limit) return 0.6 - 0.1 * (t - HEAT.from) / (HEAT.limit - HEAT.from);
+        return Math.max(0, 0.44 - 0.024 * (t - HEAT.limit));
+      }
       function hourScore(h) {
         var c = components(h);
-        return 0.35 * c.temp + 0.25 * c.humidity + 0.25 * c.dryness + 0.05 * c.wind + 0.10 * c.sun;
+        return Math.min(heatCap(h.temp), 0.35 * c.temp + 0.25 * c.humidity + 0.25 * c.dryness + 0.05 * c.wind + 0.10 * c.sun);
       }
       // Language-neutral verdict; text is looked up at render time.
-      function verdictFor(stars, damp, rained, mistTrace) {
+      function verdictFor(stars, damp, rained, mistTrace, temp) {
         if (damp) return { kind: "nogo", key: rained ? "damp" : "mist" };
         if (stars >= 3.5) return { kind: "go", key: "go" };
-        if (stars >= 2.5) return { kind: "marginal", key: mistTrace ? "drying" : "marginal" };
-        return { kind: "nogo", key: "poor" };
+        if (stars >= 2.5) return { kind: "marginal", key: mistTrace ? "drying" : temp > HEAT.warm ? "warm" : "marginal" };
+        return { kind: "nogo", key: temp > HEAT.from ? "hot" : "poor" };
       }
       function round1(x) { return Math.round(x * 10) / 10; }
 
@@ -867,7 +880,8 @@
         var start = bestWindow[0];
         var soaked = bestWindow.some(function (h) { return h.soak > RAIN.wet; });
         var rained = soaked || bestWindow.some(function (h) { return h.rain12 > 0.5; });
-        var v = verdictFor(stars, dampHours > 0, rained, mistTrace);
+        var bestTemp = bestWindow.reduce(function (a, h) { return a + h.temp; }, 0) / bestWindow.length;
+        var v = verdictFor(stars, dampHours > 0, rained, mistTrace, bestTemp);
         var borderline = v.kind !== "nogo" && bestWindow.some(function (h) { return wetRows[rows.indexOf(h)].damp; });
         var compAvg = { temp: 0, humidity: 0, dryness: 0, wind: 0, sun: 0 };
         bestWindow.forEach(function (h) {

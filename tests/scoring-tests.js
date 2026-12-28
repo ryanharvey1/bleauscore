@@ -152,6 +152,26 @@ var TESTS = [
     equal(evening.stars, whole.stars, "score once the day is over");
   }],
 
+  ["Heat: above 30 degrees is a no-go, 25-30 is at most marginal, 24 is not capped", function (site) {
+    var at = function (temp) { return score(site, madeUp(function (r) { r.temp = temp; r.rh = 40; })); };
+    equal(at(35).verdict.key, "hot", "35 degrees");
+    equal(at(30.1).verdict.key, "hot", "30.1 degrees");
+    equal(at(30).verdict.key, "warm", "30 degrees");
+    equal(at(27).verdict.key, "warm", "27 degrees");
+    // Damper air, so that a mild day is only marginal: sun is good advice at 8 degrees, shade at 18.
+    var damp = function (temp) { return score(site, madeUp(function (r) { r.temp = temp; r.rh = 91; r.dew = temp - 1.4; r.cloud = 100; })); };
+    equal(damp(18).verdict.key, "warm", "18 degrees");
+    equal(damp(8).verdict.key, "marginal", "8 degrees");
+    check(at(27).stars <= 3.0, "27 degrees should score at most 3.0, got " + at(27).stars);
+    check(at(24).stars > 3.0, "24 degrees should score over 3.0, got " + at(24).stars);
+    check(at(24).stars >= at(26).stars && at(26).stars > at(30).stars, "hotter should never score better");
+  }],
+  ["A hot day still offers its cool early hours", function (site) {
+    var d = score(site, madeUp(function (r, i) { r.temp = i % 24 < 10 ? 14 : 33; }));
+    equal(d.bestWindow[0].hour, 7, "window start");
+    equal(d.verdict.kind, "go", "verdict");
+  }],
+
   // ---- text ----
   ["English and French have the same set of texts", function (site) {
     var en = Object.keys(site.STR.en), fr = Object.keys(site.STR.fr);
