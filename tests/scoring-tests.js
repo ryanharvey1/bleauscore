@@ -172,6 +172,19 @@ var TESTS = [
     equal(d.verdict.kind, "go", "verdict");
   }],
 
+  ["Sky: clear scores best when cool, cloud when warm, and the change is gradual", function (site) {
+    var at = function (temp, cloud) { return score(site, madeUp(function (r) { r.temp = temp; r.rh = 40; r.dew = temp - 12; r.cloud = cloud; })).bestWindow[0].score; };
+    check(at(10, 10) > at(10, 100), "at 10 degrees clear sky should beat cloud");
+    check(at(24, 100) > at(24, 10), "at 24 degrees cloud should beat clear sky");
+    check(Math.abs(at(20, 10) - at(20, 100)) < 1e-9, "at 20 degrees cloud should make no difference");
+    for (var t = 16; t < 24; t += 0.5) {
+      [10, 50, 100].forEach(function (cloud) {
+        var step = Math.abs(at(t + 0.5, cloud) - at(t, cloud)) * 5;
+        check(step <= 0.15, "half a degree at " + t + " moves the score by " + step.toFixed(2));
+      });
+    }
+  }],
+
   // ---- text ----
   ["English and French have the same set of texts", function (site) {
     var en = Object.keys(site.STR.en), fr = Object.keys(site.STR.fr);

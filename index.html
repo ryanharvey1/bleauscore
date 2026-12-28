@@ -501,7 +501,7 @@
           how1: "<b>Temperature · 35%</b> — full marks between 5 °C and 12 °C, Font’s prime friction band. Falls away to zero below −2 °C and above 25 °C. Past 25 °C the whole score is capped at 3.0 and keeps dropping, and anything above 30 °C is a no-go.",
           how2: "<b>Humidity · 25%</b> — full marks at 50% RH or under, sliding to zero at 100%. If the dew point sits within 2 °C of the air temperature, the score is cut further: that’s condensation and fog on the rock.",
           how3: "<b>Dryness · 25%</b> — driven by rain in the last 12 and 24 hours. More than 0.5&nbsp;mm in the last 12 hours zeroes this component outright, and so does rock still wet from earlier rain or mist.",
-          how4: "<b>Sun · 10% &amp; wind · 5%</b> — clear sky (under 30% cloud) helps the rock dry; a light 5–20&nbsp;km/h breeze helps too. Strong wind over 30&nbsp;km/h costs points.",
+          how4: "<b>Sky · 10% &amp; wind · 5%</b> — in cool weather, clear sky (under 30% cloud) helps the rock dry. From 17 °C this gradually reverses, and by 23 °C cloud scores best because it keeps the sun off the rock. A light 5–20&nbsp;km/h breeze helps too. Strong wind over 30&nbsp;km/h costs points.",
           rule: "<b>The hard rule:</b> rain over 0.5&nbsp;mm in the last 12 hours, or humidity at 95%+ with the dew point at the air temperature, flags an hour <b>DAMP</b>. So does <b>mist</b>: every hour at 95%+ humidity leaves water on the rock, and it only counts as dry once drier air has had time to evaporate it. <b>Heavy rain</b> works the same way, so it can rule out a day long after it stops. Any damp hour inside the day’s best window makes the whole day a no-go — don’t climb wet sandstone. If only 2 more points of humidity or half as much rain again would do that, the day is marked <b>borderline</b>.",
           foot1: "Weather: <a href=\"https://open-meteo.com\" target=\"_blank\" rel=\"noopener\">Open-Meteo</a> (free, no key) — the same source ClimbItScore uses.",
           foot2: "Sector coordinates follow bleau.info.",
@@ -539,7 +539,7 @@
           peakNote: "{s}/5 in that single hour",
           peakLabel: "At the peak ({t}): ",
           peakLine: "{temp} °C, RH {rh}%, dew point {dew} °C, wind {wind} km/h, cloud {cloud}%.",
-          "comp.temp": "Temperature", "comp.humidity": "Humidity", "comp.dryness": "Dryness", "comp.sun": "Sun", "comp.wind": "Wind",
+          "comp.temp": "Temperature", "comp.humidity": "Humidity", "comp.dryness": "Dryness", "comp.sky": "Sky", "comp.wind": "Wind",
           ofScore: "{p}% of score",
           bestTag: "Best window",
           hourLine1: " · RH {rh}% · dew {dew}°",
@@ -600,7 +600,7 @@
           how1: "<b>Température · 35" + NB + "%</b> — note maximale entre 5" + NB + "°C et 12" + NB + "°C, la plage d’adhérence idéale à Bleau. Elle tombe à zéro sous −2" + NB + "°C et au-dessus de 25" + NB + "°C. Passé 25" + NB + "°C, la note totale est plafonnée à 3,0 et continue de baisser ; au-dessus de 30" + NB + "°C, c’est à éviter.",
           how2: "<b>Humidité · 25" + NB + "%</b> — note maximale à 50" + NB + "% d’HR ou moins, jusqu’à zéro à 100" + NB + "%. Si le point de rosée est à moins de 2" + NB + "°C de la température de l’air, la note baisse encore : c’est la condensation et le brouillard sur le rocher.",
           how3: "<b>Sécheresse · 25" + NB + "%</b> — dépend de la pluie des 12 et 24 dernières heures. Plus de 0,5" + NB + "mm sur les 12 dernières heures met ce critère à zéro, tout comme un rocher encore mouillé par la pluie ou la brume.",
-          how4: "<b>Soleil · 10" + NB + "% et vent · 5" + NB + "%</b> — un ciel dégagé (moins de 30" + NB + "% de nuages) aide le rocher à sécher, une brise légère de 5 à 20" + NB + "km/h aussi. Un vent fort au-delà de 30" + NB + "km/h coûte des points.",
+          how4: "<b>Ciel · 10" + NB + "% et vent · 5" + NB + "%</b> — par temps frais, un ciel dégagé (moins de 30" + NB + "% de nuages) aide le rocher à sécher. À partir de 17" + NB + "°C, cela s’inverse peu à peu : dès 23" + NB + "°C, un ciel couvert donne la meilleure note, car il protège le rocher du soleil. Une brise légère de 5 à 20" + NB + "km/h aide aussi. Un vent fort au-delà de 30" + NB + "km/h coûte des points.",
           rule: "<b>La règle absolue :</b> plus de 0,5" + NB + "mm de pluie sur les 12 dernières heures, ou une humidité de 95" + NB + "% et plus avec le point de rosée à la température de l’air, classe une heure <b>HUMIDE</b>. La <b>brume</b> aussi : chaque heure à 95" + NB + "% d’humidité ou plus dépose de l’eau sur le rocher, qui n’est considéré sec qu’une fois cette eau évaporée par un air plus sec. Même principe après une <b>forte pluie</b> : elle peut exclure une journée longtemps après s’être arrêtée. Une seule heure humide dans le meilleur créneau rend toute la journée à éviter — on ne grimpe pas sur du grès mouillé. S’il suffit de 2 points d’humidité en plus ou de moitié plus de pluie pour en arriver là, la journée est signalée <b>limite</b>.",
           foot1: "Météo : <a href=\"https://open-meteo.com\" target=\"_blank\" rel=\"noopener\">Open-Meteo</a> (gratuit, sans clé) — la même source que ClimbItScore.",
           foot2: "Coordonnées des secteurs d’après bleau.info.",
@@ -638,7 +638,7 @@
           peakNote: "{s}/5 sur cette seule heure",
           peakLabel: "À la meilleure heure ({t}) : ",
           peakLine: "{temp}" + NB + "°C, HR {rh}" + NB + "%, point de rosée {dew}" + NB + "°C, vent {wind}" + NB + "km/h, nuages {cloud}" + NB + "%.",
-          "comp.temp": "Température", "comp.humidity": "Humidité", "comp.dryness": "Sécheresse", "comp.sun": "Soleil", "comp.wind": "Vent",
+          "comp.temp": "Température", "comp.humidity": "Humidité", "comp.dryness": "Sécheresse", "comp.sky": "Ciel", "comp.wind": "Vent",
           ofScore: "{p}" + NB + "% de la note",
           bestTag: "Meilleur créneau",
           hourLine1: " · HR {rh}" + NB + "% · rosée {dew}°",
@@ -737,10 +737,14 @@
         if (w <= 30) return 0.7;
         return 0.3;
       }
-      function sunScore(cloud) {
-        if (cloud <= 30) return 1.0;
-        if (cloud <= 70) return 0.7;
-        return 0.4;
+      // Cool rock wants sun to dry it, warm rock wants shade. The marks swap over gradually from
+      // `sun` to `shade` (air temperature, °C); halfway, at 20 °C, cloud makes no difference.
+      // The limits are a judgement, not fitted to data.
+      var SKY = { sun: 17, shade: 23 };
+      function skyScore(cloud, t) {
+        var clear = cloud <= 30 ? 1.0 : cloud <= 70 ? 0.7 : 0.4;
+        var warm = Math.min(1, Math.max(0, (t - SKY.sun) / (SKY.shade - SKY.sun)));
+        return clear + warm * (1.4 - 2 * clear);   // 1.4 - clear is the same scale reversed
       }
       function components(h) {
         return {
@@ -748,7 +752,7 @@
           humidity: humidityScore(h.rh, h.dew, h.temp),
           dryness: drynessScore(h.rain24, h.rain12, h.film, h.soak),
           wind: windScore(h.wind),
-          sun: sunScore(h.cloud)
+          sky: skyScore(h.cloud, h.temp)
         };
       }
       // Losing the temperature marks alone still left 35 °C at about 3/5, so heat also caps the whole
@@ -762,7 +766,7 @@
       }
       function hourScore(h) {
         var c = components(h);
-        return Math.min(heatCap(h.temp), 0.35 * c.temp + 0.25 * c.humidity + 0.25 * c.dryness + 0.05 * c.wind + 0.10 * c.sun);
+        return Math.min(heatCap(h.temp), 0.35 * c.temp + 0.25 * c.humidity + 0.25 * c.dryness + 0.05 * c.wind + 0.10 * c.sky);
       }
       // Language-neutral verdict; text is looked up at render time.
       function verdictFor(stars, damp, rained, mistTrace, temp) {
@@ -883,10 +887,10 @@
         var bestTemp = bestWindow.reduce(function (a, h) { return a + h.temp; }, 0) / bestWindow.length;
         var v = verdictFor(stars, dampHours > 0, rained, mistTrace, bestTemp);
         var borderline = v.kind !== "nogo" && bestWindow.some(function (h) { return wetRows[rows.indexOf(h)].damp; });
-        var compAvg = { temp: 0, humidity: 0, dryness: 0, wind: 0, sun: 0 };
+        var compAvg = { temp: 0, humidity: 0, dryness: 0, wind: 0, sky: 0 };
         bestWindow.forEach(function (h) {
           var c = components(h);
-          compAvg.temp += c.temp; compAvg.humidity += c.humidity; compAvg.dryness += c.dryness; compAvg.wind += c.wind; compAvg.sun += c.sun;
+          compAvg.temp += c.temp; compAvg.humidity += c.humidity; compAvg.dryness += c.dryness; compAvg.wind += c.wind; compAvg.sky += c.sky;
         });
         Object.keys(compAvg).forEach(function (k) { compAvg[k] /= bestWindow.length; });
         return {
@@ -1211,7 +1215,7 @@
         // component bars
         var comps = [
           { key: "temp", p: 35 }, { key: "humidity", p: 25 }, { key: "dryness", p: 25 },
-          { key: "sun", p: 10 }, { key: "wind", p: 5 }
+          { key: "sky", p: 10 }, { key: "wind", p: 5 }
         ];
         els.compBars.replaceChildren();
         comps.forEach(function (c) {
