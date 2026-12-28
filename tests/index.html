@@ -21,8 +21,6 @@
   <h1>BleauScore tests</h1>
   <p id="summary" role="status">Running…</p>
   <ul id="results"></ul>
-  <script src="weather.js"></script>
-  <script src="scoring-tests.js"></script>
   <script>
     "use strict";
     var summary = document.getElementById("summary");
@@ -39,7 +37,9 @@
       summary.textContent = failed ? failed + " of " + results.length + " tests failed" : "All " + results.length + " tests passed";
       document.title = (failed ? "FAIL" : "Pass") + " · BleauScore tests";
     }
-    // Load the real page, bypassing the browser's saved copy, and test its own functions.
+    // Everything is loaded with a one-off address, so a saved copy of the old site or the old
+    // tests is never mixed with the new ones just after publishing.
+    var stamp = "?test=" + Date.now();
     var frame = document.createElement("iframe");
     frame.onload = function () {
       var site = null;
@@ -47,8 +47,15 @@
       if (site) show(site);
       else summary.textContent = "Couldn’t load index.html. Open this page through a web server (run tests/serve.ps1), not as a file.";
     };
-    frame.src = "../index.html?test=" + Date.now();
-    document.body.append(frame);
+    frame.src = "../index.html" + stamp;
+    ["weather.js", "scoring-tests.js"].forEach(function (name, i, all) {
+      var s = document.createElement("script");
+      s.async = false;   // keep the order
+      s.src = name + stamp;
+      s.onerror = function () { summary.textContent = "Couldn’t load " + name; };
+      if (i === all.length - 1) s.onload = function () { document.body.append(frame); };
+      document.body.append(s);
+    });
   </script>
 </body>
 </html>

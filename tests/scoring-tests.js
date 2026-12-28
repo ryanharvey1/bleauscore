@@ -138,6 +138,20 @@ var TESTS = [
     equal(d.climb[d.climb.length - 1].hour, 16, "last hour");
   }],
 
+  ["Today: hours that have passed are never recommended", function (site) {
+    var at = function (hour) {
+      var data = madeUp(function (r, i) { if (i >= 82) r.temp = 25; });   // best before 10:00, then hot
+      return site.scoreDay(site.buildRows(data), MADE_UP_DAYS[3], site.buildRows(data, true), hour);
+    };
+    var whole = at(undefined), noon = at(12), late = at(17), evening = at(20);
+    equal(whole.bestWindow[0].hour, 7, "window start seen from an earlier day");
+    check(noon.bestWindow[0].hour >= 12 && noon.best.hour >= 12, "at 12:00 the window and peak should still be to come");
+    equal(noon.over, false, "over at 12:00");
+    equal(late.bestWindow.map(function (h) { return h.hour; }).join(), "17,18", "with two hours left, the window");
+    equal(evening.over, true, "over at 20:00");
+    equal(evening.stars, whole.stars, "score once the day is over");
+  }],
+
   // ---- text ----
   ["English and French have the same set of texts", function (site) {
     var en = Object.keys(site.STR.en), fr = Object.keys(site.STR.fr);

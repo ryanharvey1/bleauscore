@@ -220,6 +220,7 @@
       .day-card .d-mini .fill{position:absolute;left:0;top:0;color:var(--star);overflow:hidden;white-space:nowrap}
       .day-card .d-verdict{display:inline-flex;align-items:center;gap:6px;margin-top:9px;font-size:11.5px;font-weight:800;letter-spacing:.05em;padding:4px 9px;border-radius:999px}
       .day-card .d-verdict .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+      .d-verdict.over,.verdict-badge.over{background:var(--line);color:var(--ink)}
       .d-verdict.go{background:var(--go-bg);color:var(--go-ink)}
       .d-verdict.marginal{background:var(--marg-bg);color:var(--marg-ink)}
       .d-verdict.nogo{background:var(--nogo-bg);color:var(--nogo-ink)}
@@ -269,6 +270,8 @@
         padding:9px 12px;margin-top:6px;
       }
       .hour-row.is-best{border-color:var(--sand);box-shadow:0 0 0 1px var(--sand)}
+      .hour-row.is-past{opacity:.6}
+      .past-tag{display:block;font-size:10.5px;font-weight:700;color:var(--muted)}
       .hour-row.is-damp{border-color:var(--nogo);background:var(--nogo-bg)}
       .h-time{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
       .h-time .best-tag{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--sand);text-transform:uppercase}
@@ -504,6 +507,9 @@
           foot2: "Sector coordinates follow bleau.info.",
           foot3: "BleauScore v3 · same recipe, same numbers, wherever you run it.",
           foot4: "Live forecast on every visit; refreshes itself if the tab sits open for more than 30 minutes. Link to a sector directly, e.g. <code>#apremont</code>; add <code>?lang=fr</code> for French.",
+          overBadge: "DAY OVER", overCard: "Climbing hours have passed", pastTag: "Past",
+          overHero: "Today’s climbing hours are over. This score is for the whole day.",
+          detailLeft: "Hours that have already passed are left out.",
           borderCard: "Borderline: could be wet",
           borderHero: "<b>Borderline: the rock could be wet.</b> Slightly more humidity or rain than forecast would make this a no-go. Check it by touch before you climb.",
           roughTitle: "Days 5–7 are a rough guide", roughText: "Rain and mist are hard to call this far out. Check again a day or two before you go.",
@@ -598,6 +604,9 @@
           foot2: "Coordonnées des secteurs d’après bleau.info.",
           foot3: "BleauScore v3 · même recette, mêmes chiffres, où que vous l’utilisiez.",
           foot4: "Prévisions en direct à chaque visite ; actualisation automatique si l’onglet reste ouvert plus de 30 minutes. Lien direct vers un secteur, par ex. <code>#apremont</code> ; ajoutez <code>?lang=en</code> pour l’anglais.",
+          overBadge: "TERMINÉ", overCard: "Les heures de grimpe sont passées", pastTag: "Passé",
+          overHero: "Les heures de grimpe sont terminées pour aujourd’hui. Cette note porte sur toute la journée.",
+          detailLeft: "Les heures déjà passées ne sont pas prises en compte.",
           borderCard: "Limite : rocher peut-être humide",
           borderHero: "<b>Limite : le rocher pourrait être humide.</b> Un peu plus d’humidité ou de pluie que prévu, et la journée serait à éviter. Vérifiez au toucher avant de grimper.",
           roughTitle: "Jours 5 à 7 : simple tendance", roughText: "Pluie et brume sont difficiles à prévoir si tôt. Revérifiez un jour ou deux avant de partir.",
@@ -803,6 +812,9 @@
       // before 07:00 or end after 22:00: about 09-17 in late December and 07-22 in June.
       // Worked out from the date (standard solar formulas), so it needs no extra forecast data.
       var DAYLIGHT = { lat: 48.44, lon: 2.63, earliest: 7, latest: 22 };
+      function parisHour(date) {
+        return +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(date);
+      }
       function climbingHours(dateStr) {
         var noonUtc = new Date(dateStr + "T12:00:00Z"), rad = Math.PI / 180;
         var dayOfYear = Math.round((noonUtc - Date.UTC(noonUtc.getUTCFullYear(), 0, 1, 12)) / 864e5);
@@ -811,7 +823,7 @@
         var decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g);
         var lat = DAYLIGHT.lat * rad;
         var halfDay = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat) * Math.cos(decl)) - Math.tan(lat) * Math.tan(decl)) / rad / 15; // hours
-        var parisNoon = +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(noonUtc);
+        var parisNoon = parisHour(noonUtc);
         var solarNoon = parisNoon - DAYLIGHT.lon / 15 - eqTime / 60;
         return {
           sunrise: solarNoon - halfDay, sunset: solarNoon + halfDay,
@@ -821,28 +833,33 @@
       }
 
       // wetRows: the same hours built with the wetter margin, used only for the borderline flag.
-      function scoreDay(rows, dateStr, wetRows) {
+      // nowHour: pass the current Paris hour when scoring today, so hours already gone are not recommended.
+      // Once every climbing hour has gone, the day is marked `over` and scored whole, for the record.
+      function scoreDay(rows, dateStr, wetRows, nowHour) {
         var dayRows = rows.filter(function (r) { return r.dateStr === dateStr; });
         // Each hourly sample stands for the hour it starts, so every window ends by `to`.
         var hours = climbingHours(dateStr);
         var climb = dayRows.filter(function (r) { return r.hour >= hours.from && r.hour < hours.to; });
         if (!climb.length) return null;
+        var left = nowHour === undefined ? climb : climb.filter(function (r) { return r.hour >= nowHour; });
+        var over = !left.length;
+        if (over) left = climb;
         // Prefer the best window with no damp hour; only fall back to a damp one if every window has one.
         var bestWindow = null, bestAvg = -1, bestDry = false;
-        for (var i = 0; i + 3 <= climb.length; i++) {
-          var w = climb.slice(i, i + 3);
+        for (var i = 0; i + 3 <= left.length; i++) {
+          var w = left.slice(i, i + 3);
           var avg = (w[0].score + w[1].score + w[2].score) / 3;
           var dry = !w[0].damp && !w[1].damp && !w[2].damp;
           if ((dry && !bestDry) || (dry === bestDry && avg > bestAvg)) { bestAvg = avg; bestWindow = w; bestDry = dry; }
         }
-        if (!bestWindow) { bestWindow = climb.slice(0, Math.min(3, climb.length)); bestAvg = bestWindow.reduce(function (a, h) { return a + h.score; }, 0) / bestWindow.length; }
+        if (!bestWindow) { bestWindow = left.slice(0, 3); bestAvg = bestWindow.reduce(function (a, h) { return a + h.score; }, 0) / bestWindow.length; }
         var stars = round1(bestAvg * 5);
         var bestRh = bestWindow.reduce(function (a, h) { return a + h.rh; }, 0) / bestWindow.length;
         var mistTrace = bestWindow.some(function (h) { return h.film > MIST.trace; });
         if (bestRh >= 90 || mistTrace) stars = Math.min(stars, 3.0);
         // Peak hour: the highest-scoring dry hour, so it never points at a damp hour the window avoided.
         var best = null;
-        climb.forEach(function (h) {
+        left.forEach(function (h) {
           if (!best || (!h.damp && best.damp) || (h.damp === best.damp && h.score > best.score)) best = h;
         });
         var dampHours = bestWindow.filter(function (h) { return h.damp; }).length;
@@ -859,7 +876,7 @@
         });
         Object.keys(compAvg).forEach(function (k) { compAvg[k] /= bestWindow.length; });
         return {
-          dateStr: dateStr, hours: hours, climb: climb, bestWindow: bestWindow, best: best,
+          dateStr: dateStr, hours: hours, climb: climb, firstLeft: left[0].hour, over: over, bestWindow: bestWindow, best: best,
           stars: stars, bestRh: bestRh, dampHours: dampHours,
           rain24: start.rain24, rain48: start.rain48, mistTrace: mistTrace, soaked: soaked,
           verdict: v, borderline: borderline, compAvg: compAvg
@@ -899,6 +916,7 @@
       var cache = {};           // sectorId -> { fetchedAt, days: [scoreDay...] }
       var currentSector = SECTORS[0];
       var currentDay = 0;
+      var dayPicked = false;    // true once the visitor has chosen a day card
       var FORECAST_DAYS = 7;
       var ROUGH_FROM = 4;       // day index from which the forecast is only a rough guide (days 5-7)
       var lastError = null;     // { key, vars } for re-rendering the error in another language
@@ -1004,19 +1022,20 @@
         syncRefreshBtn();
         if (force) showNote("", t("noteRefreshingB"), t("noteRefreshing"), 0);
         // Re-anchor "today" at fetch time so a page left open overnight scores the right days.
-        var today = parisTodayStr();
+        var today = parisTodayStr(), nowHour = parisHour(new Date());
         var dates = [];
         for (var di = 0; di < FORECAST_DAYS; di++) dates.push(addDays(today, di));
         return fetchForecast(sector)
           .then(function (data) {
             var rows = buildRows(data), wetRows = buildRows(data, true);
-            var days = dates.map(function (d) { return scoreDay(rows, d, wetRows); });
+            var days = dates.map(function (d, i) { return scoreDay(rows, d, wetRows, i === 0 ? nowHour : undefined); });
             if (days.some(function (d) { return !d; })) throw fetchErr("err.coverage");
             var entry = { days: days, fetchedAt: new Date() };
             cache[sector.id] = entry;
             delete inFlight[sector.id];
             if (sector.id !== currentSector.id) return;   // user moved on; data is cached for later
             syncRefreshBtn();
+            if (!dayPicked) currentDay = days[0].over ? 1 : 0;   // in the evening, open on tomorrow
             render(entry);
             if (force) showNote("ok", t("noteUpdatedB", { t: parisTimeStr(entry.fetchedAt) }), t("noteUpdated"), 8000);
             else hideNote();
@@ -1088,7 +1107,7 @@
       }
 
       // A borderline GO is shown in amber, not green.
-      function badgeKind(day) { return day.borderline ? "marginal" : day.verdict.kind; }
+      function badgeKind(day) { return day.over ? "over" : day.borderline ? "marginal" : day.verdict.kind; }
 
       function render(entry) {
         showState("content");
@@ -1118,16 +1137,16 @@
           var dVerdict = document.createElement("span"); dVerdict.className = "d-verdict " + badgeKind(day);
           var dot = document.createElement("span"); dot.className = "dot";
           dVerdict.appendChild(dot);
-          dVerdict.appendChild(document.createTextNode(day.dampHours > 0 ? t("dampCard") : t("short." + day.verdict.kind)));
+          dVerdict.appendChild(document.createTextNode(day.over ? t("overBadge") : day.dampHours > 0 ? t("dampCard") : t("short." + day.verdict.kind)));
           var dWindow = document.createElement("div"); dWindow.className = "d-window";
-          dWindow.textContent = t("cardBest", { w: windowRange(day), rh: Math.round(day.bestRh) });
+          dWindow.textContent = day.over ? t("overCard") : t("cardBest", { w: windowRange(day), rh: Math.round(day.bestRh) });
           card.appendChild(dName); card.appendChild(dDate); card.appendChild(dScore); card.appendChild(dVerdict);
-          if (day.borderline) {
+          if (day.borderline && !day.over) {
             var dWarn = document.createElement("div"); dWarn.className = "d-warn"; dWarn.textContent = t("borderCard");
             card.appendChild(dWarn);
           }
           card.appendChild(dWindow);
-          card.addEventListener("click", function () { currentDay = idx; render(entry); });
+          card.addEventListener("click", function () { currentDay = idx; dayPicked = true; render(entry); });
           els.dayCards.appendChild(card);
         });
         // Seven cards leave one free cell in both the 4- and 2-column grids; the note fills it.
@@ -1143,11 +1162,11 @@
         els.heroDayLabel.textContent = lab2.full;
         els.heroSector.textContent = currentSector.name;
         els.heroBadge.className = "verdict-badge " + badgeKind(day);
-        els.heroBadgeText.textContent = day.dampHours > 0 ? t("dampHero") : t("short." + day.verdict.kind);
+        els.heroBadgeText.textContent = day.over ? t("overBadge") : day.dampHours > 0 ? t("dampHero") : t("short." + day.verdict.kind);
         els.heroStars.textContent = fmt(day.stars, 1);
         els.starFill.style.width = (day.stars / 5 * 100) + "%";
-        els.heroVerdict.textContent = t("verdict." + day.verdict.key);
-        els.heroWarn.hidden = !day.borderline;
+        els.heroVerdict.textContent = t(day.over ? "overHero" : "verdict." + day.verdict.key);
+        els.heroWarn.hidden = !day.borderline || day.over;
         els.factWindow.textContent = windowRange(day);
         valWithUnit(els.factRh, Math.round(day.bestRh) + "", t("pctAvg"));
         valWithUnit(els.factRain24, fmt(day.rain24, 1), " mm");
@@ -1156,7 +1175,7 @@
         // detail
         els.detailTitle.textContent = t("detailTitle", { d: lab2.full });
         var span = { a: t("clock", { h: (lang === "en" && day.hours.from < 10 ? "0" : "") + day.hours.from }), b: t("clock", { h: day.hours.to }) };
-        els.detailSub.textContent = t("detailSub", span);
+        els.detailSub.textContent = t("detailSub", span) + (day.firstLeft > day.climb[0].hour ? " " + t("detailLeft") : "");
         els.hourlyTitle.textContent = t("hourlyTitle", span);
         els.statWindow.textContent = windowRange(day);
         els.statWindowNote.textContent = t("windowNote", { t: day.best.timeStr, s: fmt(day.best.score * 5, 1) });
@@ -1164,7 +1183,7 @@
         valWithUnit(els.statRain24, fmt(day.rain24, 1) + " ", "mm");
         els.statRain24Note.textContent = day.soaked && day.rain24 <= 1 ? t("rainEarlier") : day.rain24 <= 0 ? t(day.mistTrace ? "rainNoneMist" : "rainNone") : (day.rain24 <= 1 ? t(day.mistTrace ? "rainTraceMist" : "rainTrace") : t("rainSoak"));
         valWithUnit(els.statRain48, fmt(day.rain48, 1) + " ", "mm");
-        els.statDamp.textContent = day.dampHours + " / 3";
+        els.statDamp.textContent = day.dampHours + " / " + day.bestWindow.length;
         els.statPeak.textContent = day.best.timeStr;
         els.statPeakNote.textContent = t("peakNote", { s: fmt(day.best.score * 5, 1) });
         els.peakLine.replaceChildren();
@@ -1200,8 +1219,13 @@
         day.bestWindow.forEach(function (h) { bestSet[h.timeStr] = true; });
         day.climb.forEach(function (h) {
           var row = document.createElement("div");
-          row.className = "hour-row" + (h.damp ? " is-damp" : (bestSet[h.timeStr] ? " is-best" : ""));
+          var past = h.hour < day.firstLeft;
+          row.className = "hour-row" + (past ? " is-past" : "") + (h.damp ? " is-damp" : (bestSet[h.timeStr] ? " is-best" : ""));
           var tCell = document.createElement("div"); tCell.className = "h-time"; tCell.textContent = h.timeStr;
+          if (past) {
+            var pastTag = document.createElement("span"); pastTag.className = "past-tag"; pastTag.textContent = t("pastTag");
+            tCell.appendChild(pastTag);
+          }
           if (bestSet[h.timeStr] && !h.damp) {
             var tag = document.createElement("span"); tag.className = "best-tag"; tag.textContent = t("bestTag");
             tCell.appendChild(tag);
@@ -1259,7 +1283,7 @@
         } catch (e) {}
       }
       var STALE_MS = 30 * 60 * 1000;
-      function isStale(entry) { return Date.now() - entry.fetchedAt.getTime() > STALE_MS; }
+      function isStale(entry) { return Date.now() - entry.fetchedAt.getTime() > STALE_MS || parisHour(entry.fetchedAt) !== parisHour(new Date()); }
       function sectorFromHash() {
         var id = (location.hash || "").replace(/^#/, "").toLowerCase();
         for (var i = 0; i < SECTORS.length; i++) if (SECTORS[i].id === id) return SECTORS[i];
