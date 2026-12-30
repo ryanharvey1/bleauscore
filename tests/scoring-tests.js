@@ -185,6 +185,31 @@ var TESTS = [
     }
   }],
 
+  // ---- agreement with other forecasts ----
+  ["Two forecasts against a climbable day make it uncertain; one does not", function (site) {
+    equal(site.agreement("go", ["go", "marginal", "nogo", "nogo"]).unsure, true, "GO, two against");
+    equal(site.agreement("marginal", ["nogo", "nogo"]).unsure, true, "MARGINAL, two of two against");
+    var one = site.agreement("go", ["go", "marginal", "go", "nogo"]);
+    equal(one.unsure, false, "GO, one against");
+    equal(one.agree + "/" + one.total, "4/5", "count");
+    var nogo = site.agreement("nogo", ["go", "go", "go", "go"]);
+    equal(nogo.unsure, false, "a no-go stays a no-go");
+    equal(nogo.agree + "/" + nogo.total, "1/5", "count for a no-go");
+  }],
+  ["Other forecasts are scored one by one, and only vote on days they cover fully", function (site) {
+    var models = site.OTHERS.models, day = MADE_UP_DAYS[3], all = { time: madeUp().hourly.time };
+    var add = function (m, data) { Object.keys(data.hourly).forEach(function (k) { if (k !== "time") all[k + "_" + m] = data.hourly[k]; }); };
+    add(models[0], madeUp());
+    add(models[1], madeUp(function (r, i) { if (i >= 72) r.rain = 1; }));
+    add(models[2], madeUp());
+    all["temperature_2m_" + models[2]][80] = null;                              // stops at 08:00
+    add(models[3], madeUp());
+    all["temperature_2m_" + models[3]][95] = null;                              // only 23:00 missing
+    equal(site.otherVerdicts({ hourly: all }, [day]).join(), "go,nogo,go", "votes");
+    delete all["precipitation_" + models[0]];
+    equal(site.otherVerdicts({ hourly: all }, [day]).join(), "nogo,go", "votes without the first forecast");
+  }],
+
   // ---- text ----
   ["English and French have the same set of texts", function (site) {
     var en = Object.keys(site.STR.en), fr = Object.keys(site.STR.fr);

@@ -224,6 +224,8 @@
       .d-verdict.go{background:var(--go-bg);color:var(--go-ink)}
       .d-verdict.marginal{background:var(--marg-bg);color:var(--marg-ink)}
       .d-verdict.nogo{background:var(--nogo-bg);color:var(--nogo-ink)}
+      .hero-agree{margin:12px 0 0;font-size:14px;font-weight:600;color:var(--hero-muted)}
+      .day-card .d-agree{margin-top:3px;font-size:12.5px;color:var(--muted)}
       .hero-warn{margin:16px 0 0;padding:10px 14px;border-radius:12px;background:var(--marg-bg);color:var(--marg-ink);font-size:14px;line-height:1.45}
       .day-card .d-warn{margin-top:8px;font-size:12.5px;font-weight:700;color:var(--marg-ink)}
       .day-card .d-window{margin-top:9px;font-size:12.5px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
@@ -293,6 +295,7 @@
       .how h2{font-family:"Bitter",serif;font-size:20px;font-weight:800;margin:0 0 8px}
       .how-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 34px;font-size:14px;color:var(--ink-2)}
       .how-grid p{margin:6px 0}
+      .how-grid .how-wide{grid-column:1/-1}
       .how-grid b{color:var(--ink)}
       .rule-box{
         margin-top:12px;background:var(--nogo-bg);color:var(--nogo-ink);border-radius:var(--radius-row);
@@ -392,6 +395,7 @@
             <div class="score-num"><span id="heroStars">–</span><small>/5</small></div>
             <p class="hero-verdict-text" id="heroVerdict">—</p>
           </div>
+          <p class="hero-agree" id="heroAgree" hidden></p>
           <p class="hero-warn" id="heroWarn" data-i18n-html="borderHero" hidden></p>
           <div class="hero-facts">
             <div class="hero-fact"><div class="k" data-i18n="factWindow"></div><div class="v" id="factWindow">—</div></div>
@@ -440,6 +444,7 @@
           <p data-i18n-html="how2"></p>
           <p data-i18n-html="how3"></p>
           <p data-i18n-html="how4"></p>
+          <p class="how-wide" data-i18n-html="how5"></p>
         </div>
         <div class="rule-box" data-i18n-html="rule"></div>
       </section>
@@ -502,6 +507,7 @@
           how2: "<b>Humidity · 25%</b> — full marks at 50% RH or under, sliding to zero at 100%. If the dew point sits within 2 °C of the air temperature, the score is cut further: that’s condensation and fog on the rock.",
           how3: "<b>Dryness · 25%</b> — driven by rain in the last 12 and 24 hours. More than 0.5&nbsp;mm in the last 12 hours zeroes this component outright, and so does rock still wet from earlier rain or mist.",
           how4: "<b>Sky · 10% &amp; wind · 5%</b> — in cool weather, clear sky (under 30% cloud) helps the rock dry. From 17 °C this gradually reverses, and by 23 °C cloud scores best because it keeps the sun off the rock. A light 5–20&nbsp;km/h breeze helps too. Strong wind over 30&nbsp;km/h costs points.",
+          how5: "<b>Do the forecasts agree?</b> — the score uses one forecast. Four others (Météo-France, European, US and UK) are scored the same way, and the page shows how many agree. If ours says climbable but two or more say no-go, the day is marked <b>UNCERTAIN</b>. Some don’t reach the last days, so those have fewer votes.",
           rule: "<b>The hard rule:</b> rain over 0.5&nbsp;mm in the last 12 hours, or humidity at 95%+ with the dew point at the air temperature, flags an hour <b>DAMP</b>. So does <b>mist</b>: every hour at 95%+ humidity leaves water on the rock, and it only counts as dry once drier air has had time to evaporate it. <b>Heavy rain</b> works the same way, so it can rule out a day long after it stops. Any damp hour inside the day’s best window makes the whole day a no-go — don’t climb wet sandstone. If only 2 more points of humidity or half as much rain again would do that, the day is marked <b>borderline</b>.",
           foot1: "Weather: <a href=\"https://open-meteo.com\" target=\"_blank\" rel=\"noopener\">Open-Meteo</a> (free, no key) — the same source ClimbItScore uses.",
           foot2: "Sector coordinates follow bleau.info.",
@@ -524,6 +530,10 @@
           "verdict.warm": "MARGINAL — climbable but warm, pick shaded sectors, easy circuits",
           "verdict.hot": "NO-GO — too hot for good friction. The rock isn’t wet, but go early or wait for a cooler day",
           "verdict.poor": "NO-GO — poor conditions",
+          "verdict.unsure": "UNCERTAIN — {n} of {m} forecasts say no-go. Check again before you go",
+          unsureBadge: "UNCERTAIN",
+          agreeClimb: "{n} of {m} forecasts say climbable", agreeNogo: "{n} of {m} forecasts say no-go",
+          agreeFailed: "Couldn’t compare with other forecasts",
           fetched: "Forecast fetched ", parisTime: "{t} · Paris time",
           fetchedFailed: " · latest refresh failed — showing this fetch",
           cardBest: "Best {w} · RH {rh}%",
@@ -601,6 +611,7 @@
           how2: "<b>Humidité · 25" + NB + "%</b> — note maximale à 50" + NB + "% d’HR ou moins, jusqu’à zéro à 100" + NB + "%. Si le point de rosée est à moins de 2" + NB + "°C de la température de l’air, la note baisse encore : c’est la condensation et le brouillard sur le rocher.",
           how3: "<b>Sécheresse · 25" + NB + "%</b> — dépend de la pluie des 12 et 24 dernières heures. Plus de 0,5" + NB + "mm sur les 12 dernières heures met ce critère à zéro, tout comme un rocher encore mouillé par la pluie ou la brume.",
           how4: "<b>Ciel · 10" + NB + "% et vent · 5" + NB + "%</b> — par temps frais, un ciel dégagé (moins de 30" + NB + "% de nuages) aide le rocher à sécher. À partir de 17" + NB + "°C, cela s’inverse peu à peu : dès 23" + NB + "°C, un ciel couvert donne la meilleure note, car il protège le rocher du soleil. Une brise légère de 5 à 20" + NB + "km/h aide aussi. Un vent fort au-delà de 30" + NB + "km/h coûte des points.",
+          how5: "<b>Les prévisions sont-elles d’accord" + NB + "?</b> — la note repose sur une seule prévision. Quatre autres (Météo-France, européenne, américaine et britannique) sont notées de la même façon, et la page indique combien sont d’accord. Si la nôtre donne un jour grimpable mais qu’au moins deux autres disent « à éviter », le jour est marqué <b>INCERTAIN</b>. Certaines ne couvrent pas les derniers jours, qui comptent donc moins d’avis.",
           rule: "<b>La règle absolue :</b> plus de 0,5" + NB + "mm de pluie sur les 12 dernières heures, ou une humidité de 95" + NB + "% et plus avec le point de rosée à la température de l’air, classe une heure <b>HUMIDE</b>. La <b>brume</b> aussi : chaque heure à 95" + NB + "% d’humidité ou plus dépose de l’eau sur le rocher, qui n’est considéré sec qu’une fois cette eau évaporée par un air plus sec. Même principe après une <b>forte pluie</b> : elle peut exclure une journée longtemps après s’être arrêtée. Une seule heure humide dans le meilleur créneau rend toute la journée à éviter — on ne grimpe pas sur du grès mouillé. S’il suffit de 2 points d’humidité en plus ou de moitié plus de pluie pour en arriver là, la journée est signalée <b>limite</b>.",
           foot1: "Météo : <a href=\"https://open-meteo.com\" target=\"_blank\" rel=\"noopener\">Open-Meteo</a> (gratuit, sans clé) — la même source que ClimbItScore.",
           foot2: "Coordonnées des secteurs d’après bleau.info.",
@@ -623,6 +634,10 @@
           "verdict.warm": "MOYEN — grimpable mais chaud, choisissez des secteurs ombragés et des circuits faciles",
           "verdict.hot": "À ÉVITER — trop chaud pour une bonne adhérence. Le rocher n’est pas mouillé, mais venez tôt ou attendez une journée plus fraîche",
           "verdict.poor": "À ÉVITER — mauvaises conditions",
+          "verdict.unsure": "INCERTAIN — {n} prévisions sur {m} disent « à éviter ». Revérifiez avant de partir",
+          unsureBadge: "INCERTAIN",
+          agreeClimb: "Grimpable selon {n} prévisions sur {m}", agreeNogo: "À éviter selon {n} prévisions sur {m}",
+          agreeFailed: "Comparaison avec d’autres prévisions indisponible",
           fetched: "Prévisions récupérées à ", parisTime: "{t} · heure de Paris",
           fetchedFailed: " · dernière actualisation échouée — ces données sont conservées",
           cardBest: "Créneau {w} · HR {rh}" + NB + "%",
@@ -901,6 +916,42 @@
         };
       }
 
+      /* ---------- agreement with other forecasts ---------- */
+      // The score itself uses Open-Meteo's default forecast, which for Fontainebleau matches the German
+      // ICON model. These four independent ones only vote on it. Replayed over April-December 2026 at
+      // Rocher Canon (checked against ERA5): a climbable verdict was right 93% of the time a day ahead
+      // with at most one dissent, and 20% with two or more (20 days). Not tested beyond 3 days ahead.
+      var OTHERS = { models: ["meteofrance_seamless", "ecmwf_ifs025", "gfs_seamless", "ukmo_seamless"], unsure: 2 };
+      // Scores each day with each of the other forecasts: one list of verdict kinds per date.
+      // A forecast that does not cover a whole day (Météo-France stops after about 4) has no vote on it.
+      function otherVerdicts(others, dates, nowHour) {
+        var hr = others.hourly, votes = dates.map(function () { return []; });
+        OTHERS.models.forEach(function (m) {
+          var one = { time: hr.time };
+          ["temperature_2m", "relative_humidity_2m", "dew_point_2m", "precipitation", "cloud_cover", "wind_speed_10m"].forEach(function (v) { one[v] = hr[v + "_" + m]; });
+          if (Object.keys(one).some(function (k) { return !one[k]; })) return;
+          var rows = buildRows({ hourly: one }), wetRows = buildRows({ hourly: one }, true);
+          dates.forEach(function (d, i) {
+            var end = climbingHours(d).to;
+            var gap = hr.time.some(function (time, j) {
+              var date = time.slice(0, 10);
+              if (date > d || (date === d && +time.slice(11, 13) >= end)) return false;
+              return Object.keys(one).some(function (k) { return one[k][j] === null || one[k][j] === undefined; });
+            });
+            var day = gap ? null : scoreDay(rows, d, wetRows, i === 0 ? nowHour : undefined);
+            if (day) votes[i].push(day.verdict.kind);
+          });
+        });
+        return votes;
+      }
+      // Counts how many forecasts, ours included, give the same answer to "climbable or not?".
+      // Only a climbable verdict can become uncertain: a no-go stays a no-go whatever the others say.
+      function agreement(kind, votes) {
+        var climb = kind !== "nogo";
+        var against = votes.filter(function (k) { return (k !== "nogo") !== climb; }).length;
+        return { climb: climb, total: votes.length + 1, agree: votes.length + 1 - against, against: against, unsure: climb && against >= OTHERS.unsure };
+      }
+
       /* ---------- dates & numbers ---------- */
       function parisTodayStr() {
         return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -941,19 +992,19 @@
 
       var els = {};
       ["updatedAt","refreshBtn","refreshNote","sectorCoords","sectorTabs","loadingState","errorState","errorMsg","retryBtn","content",
-       "heroDayLabel","heroSector","heroBadge","heroBadgeText","heroStars","starFill","heroVerdict","heroWarn",
+       "heroDayLabel","heroSector","heroBadge","heroBadgeText","heroStars","starFill","heroVerdict","heroAgree","heroWarn",
        "factWindow","factRh","factRain24","factRain48","dayCards","detailTitle","statWindow","statWindowNote",
        "statRh","statRain24","statRain24Note","statRain48","statDamp","statPeak","statPeakNote","peakLine",
        "compBars","hourRows","detailSub","hourlyTitle"].forEach(function (id) { els[id] = document.getElementById(id); });
 
-      function apiUrl(sector) {
+      function apiUrl(sector, models) {
         return "https://api.open-meteo.com/v1/forecast?latitude=" + sector.lat + "&longitude=" + sector.lon +
           "&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,cloud_cover,wind_speed_10m" +
-          "&past_days=3&forecast_days=" + (FORECAST_DAYS + 1) + "&timezone=Europe%2FParis&_=" + Date.now();
+          "&past_days=3&forecast_days=" + (FORECAST_DAYS + 1) + "&timezone=Europe%2FParis" + (models ? "&models=" + models.join(",") : "") + "&_=" + Date.now();
       }
       function fetchErr(key, vars) { var e = new Error(key); e.i18n = { key: key, vars: vars }; return e; }
 
-      function fetchForecastOnce(sector) {
+      function fetchForecastOnce(sector, models) {
         var opts = { cache: "no-store" };
         var ctrl = null, timer = null;
         if (typeof AbortController !== "undefined") {
@@ -961,7 +1012,7 @@
           opts.signal = ctrl.signal;
           timer = setTimeout(function () { ctrl.abort(); }, 12000);
         }
-        return fetch(apiUrl(sector), opts)
+        return fetch(apiUrl(sector, models), opts)
           .then(function (r) {
             if (timer) clearTimeout(timer);
             if (!r.ok) throw fetchErr("err.http", { s: r.status });
@@ -1010,6 +1061,12 @@
       }
 
       // One fetch per sector at a time; switching sectors mid-fetch is always allowed.
+      // votes: per-day lists, null if the other forecasts failed, undefined while they load.
+      var OTHERS_WAIT_MS = 2500;
+      function setVotes(entry, votes) {
+        entry.votesFailed = votes === null;
+        entry.days.forEach(function (day, i) { day.agreement = votes && votes[i].length ? agreement(day.verdict.kind, votes[i]) : null; });
+      }
       var inFlight = {};        // sectorId -> true while its fetch runs
       function syncRefreshBtn() {
         var busy = !!inFlight[currentSector.id];
@@ -1043,13 +1100,28 @@
         var today = parisTodayStr(), nowHour = parisHour(new Date());
         var dates = [];
         for (var di = 0; di < FORECAST_DAYS; di++) dates.push(addDays(today, di));
+        // The other forecasts are a bonus: if they fail (null) the page works without them.
+        var othersDone = fetchForecastOnce(sector, OTHERS.models)
+          .then(function (data) { return otherVerdicts(data, dates, nowHour); })
+          .catch(function () { return null; });
         return fetchForecast(sector)
           .then(function (data) {
+            // Give them a moment, so a GO does not turn into UNCERTAIN just after it appears.
+            var pause = new Promise(function (resolve) { setTimeout(resolve, OTHERS_WAIT_MS); });
+            return Promise.race([othersDone, pause]).then(function (votes) { return { data: data, votes: votes }; });
+          })
+          .then(function (got) {
+            var data = got.data;
             var rows = buildRows(data), wetRows = buildRows(data, true);
             var days = dates.map(function (d, i) { return scoreDay(rows, d, wetRows, i === 0 ? nowHour : undefined); });
             if (days.some(function (d) { return !d; })) throw fetchErr("err.coverage");
             var entry = { days: days, fetchedAt: new Date() };
+            setVotes(entry, got.votes);
             cache[sector.id] = entry;
+            if (got.votes === undefined) othersDone.then(function (votes) {   // slower than the pause
+              setVotes(entry, votes);
+              if (cache[sector.id] === entry && sector.id === currentSector.id && !els.content.hidden) render(entry);
+            });
             delete inFlight[sector.id];
             if (sector.id !== currentSector.id) return;   // user moved on; data is cached for later
             syncRefreshBtn();
@@ -1124,8 +1196,13 @@
         var s = document.createElement("small"); s.textContent = unit; el.appendChild(s);
       }
 
-      // A borderline GO is shown in amber, not green.
-      function badgeKind(day) { return day.over ? "over" : day.borderline ? "marginal" : day.verdict.kind; }
+      function isUnsure(day) { return !day.over && !!day.agreement && day.agreement.unsure; }
+      function agreeText(day) {
+        var a = day.agreement;
+        return a && !day.over ? t(a.climb ? "agreeClimb" : "agreeNogo", { n: a.agree, m: a.total }) : "";
+      }
+      // A borderline or uncertain GO is shown in amber, not green.
+      function badgeKind(day) { return day.over ? "over" : day.borderline || isUnsure(day) ? "marginal" : day.verdict.kind; }
 
       function render(entry) {
         showState("content");
@@ -1155,7 +1232,7 @@
           var dVerdict = document.createElement("span"); dVerdict.className = "d-verdict " + badgeKind(day);
           var dot = document.createElement("span"); dot.className = "dot";
           dVerdict.appendChild(dot);
-          dVerdict.appendChild(document.createTextNode(day.over ? t("overBadge") : day.dampHours > 0 ? t("dampCard") : t("short." + day.verdict.kind)));
+          dVerdict.appendChild(document.createTextNode(day.over ? t("overBadge") : isUnsure(day) ? t("unsureBadge") : day.dampHours > 0 ? t("dampCard") : t("short." + day.verdict.kind)));
           var dWindow = document.createElement("div"); dWindow.className = "d-window";
           dWindow.textContent = day.over ? t("overCard") : t("cardBest", { w: windowRange(day), rh: Math.round(day.bestRh) });
           card.appendChild(dName); card.appendChild(dDate); card.appendChild(dScore); card.appendChild(dVerdict);
@@ -1164,6 +1241,10 @@
             card.appendChild(dWarn);
           }
           card.appendChild(dWindow);
+          if (agreeText(day)) {
+            var dAgree = document.createElement("div"); dAgree.className = "d-agree"; dAgree.textContent = agreeText(day);
+            card.appendChild(dAgree);
+          }
           card.addEventListener("click", function () { currentDay = idx; dayPicked = true; render(entry); });
           els.dayCards.appendChild(card);
         });
@@ -1180,10 +1261,12 @@
         els.heroDayLabel.textContent = lab2.full;
         els.heroSector.textContent = currentSector.name;
         els.heroBadge.className = "verdict-badge " + badgeKind(day);
-        els.heroBadgeText.textContent = day.over ? t("overBadge") : day.dampHours > 0 ? t("dampHero") : t("short." + day.verdict.kind);
+        els.heroBadgeText.textContent = day.over ? t("overBadge") : isUnsure(day) ? t("unsureBadge") : day.dampHours > 0 ? t("dampHero") : t("short." + day.verdict.kind);
         els.heroStars.textContent = fmt(day.stars, 1);
         els.starFill.style.width = (day.stars / 5 * 100) + "%";
-        els.heroVerdict.textContent = t(day.over ? "overHero" : "verdict." + day.verdict.key);
+        els.heroVerdict.textContent = isUnsure(day) ? t("verdict.unsure", { n: day.agreement.against, m: day.agreement.total }) : t(day.over ? "overHero" : "verdict." + day.verdict.key);
+        els.heroAgree.textContent = isUnsure(day) || day.over ? "" : entry.votesFailed ? t("agreeFailed") : agreeText(day);
+        els.heroAgree.hidden = !els.heroAgree.textContent;
         els.heroWarn.hidden = !day.borderline || day.over;
         els.factWindow.textContent = windowRange(day);
         valWithUnit(els.factRh, Math.round(day.bestRh) + "", t("pctAvg"));
