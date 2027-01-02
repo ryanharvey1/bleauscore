@@ -1,5 +1,5 @@
 // Real weather at Rocher Canon, saved from the Open-Meteo historical forecast API (CC BY 4.0).
-// Each entry holds the test day and the 3 days before it, the same history the site fetches.
+// Each entry holds the test day and the 3 days before it (the site itself fetches 7).
 // Times are Paris clock time. The API labels past summer days in winter time when asked in winter,
 // so summer days were fetched with timezone=Etc/GMT-2.
 // Frozen on purpose, so a changed result always means changed code.

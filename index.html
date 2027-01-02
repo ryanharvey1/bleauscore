@@ -508,7 +508,7 @@
           how3: "<b>Dryness · 25%</b> — driven by rain in the last 12 and 24 hours. More than 0.5&nbsp;mm in the last 12 hours zeroes this component outright, and so does rock still wet from earlier rain or mist.",
           how4: "<b>Sky · 10% &amp; wind · 5%</b> — in cool weather, clear sky (under 30% cloud) helps the rock dry. From 17 °C this gradually reverses, and by 23 °C cloud scores best because it keeps the sun off the rock. A light 5–20&nbsp;km/h breeze helps too. Strong wind over 30&nbsp;km/h costs points.",
           how5: "<b>Do the forecasts agree?</b> — the score uses one forecast. Four others (Météo-France, European, US and UK) are scored the same way, and the page shows how many agree. If ours says climbable but two or more say no-go, the day is marked <b>UNCERTAIN</b>. Some don’t reach the last days, so those have fewer votes.",
-          rule: "<b>The hard rule:</b> rain over 0.5&nbsp;mm in the last 12 hours, or humidity at 95%+ with the dew point at the air temperature, flags an hour <b>DAMP</b>. So does <b>mist</b>: every hour at 95%+ humidity leaves water on the rock, and it only counts as dry once drier air has had time to evaporate it. <b>Heavy rain</b> works the same way, so it can rule out a day long after it stops. Any damp hour inside the day’s best window makes the whole day a no-go — don’t climb wet sandstone. If only 2 more points of humidity or half as much rain again would do that, the day is marked <b>borderline</b>.",
+          rule: "<b>The hard rule:</b> rain over 0.5&nbsp;mm in the last 12 hours, or humidity at 95%+ with the dew point at the air temperature, flags an hour <b>DAMP</b>. So does <b>mist</b>: every hour at 95%+ humidity leaves water on the rock, and it only counts as dry once drier air has had time to evaporate it. <b>Rain</b> works the same way, and the heavier it is, the deeper it soaks in and the longer the rock takes to dry, sometimes several days in winter. Any damp hour inside the day’s best window makes the whole day a no-go — don’t climb wet sandstone. If only 2 more points of humidity or half as much rain again would do that, the day is marked <b>borderline</b>.",
           foot1: "Weather: <a href=\"https://open-meteo.com\" target=\"_blank\" rel=\"noopener\">Open-Meteo</a> (free, no key) — the same source ClimbItScore uses.",
           foot2: "Sector coordinates follow bleau.info.",
           foot3: "BleauScore v3 · same recipe, same numbers, wherever you run it.",
@@ -612,7 +612,7 @@
           how3: "<b>Sécheresse · 25" + NB + "%</b> — dépend de la pluie des 12 et 24 dernières heures. Plus de 0,5" + NB + "mm sur les 12 dernières heures met ce critère à zéro, tout comme un rocher encore mouillé par la pluie ou la brume.",
           how4: "<b>Ciel · 10" + NB + "% et vent · 5" + NB + "%</b> — par temps frais, un ciel dégagé (moins de 30" + NB + "% de nuages) aide le rocher à sécher. À partir de 17" + NB + "°C, cela s’inverse peu à peu : dès 23" + NB + "°C, un ciel couvert donne la meilleure note, car il protège le rocher du soleil. Une brise légère de 5 à 20" + NB + "km/h aide aussi. Un vent fort au-delà de 30" + NB + "km/h coûte des points.",
           how5: "<b>Les prévisions sont-elles d’accord" + NB + "?</b> — la note repose sur une seule prévision. Quatre autres (Météo-France, européenne, américaine et britannique) sont notées de la même façon, et la page indique combien sont d’accord. Si la nôtre donne un jour grimpable mais qu’au moins deux autres disent « à éviter », le jour est marqué <b>INCERTAIN</b>. Certaines ne couvrent pas les derniers jours, qui comptent donc moins d’avis.",
-          rule: "<b>La règle absolue :</b> plus de 0,5" + NB + "mm de pluie sur les 12 dernières heures, ou une humidité de 95" + NB + "% et plus avec le point de rosée à la température de l’air, classe une heure <b>HUMIDE</b>. La <b>brume</b> aussi : chaque heure à 95" + NB + "% d’humidité ou plus dépose de l’eau sur le rocher, qui n’est considéré sec qu’une fois cette eau évaporée par un air plus sec. Même principe après une <b>forte pluie</b> : elle peut exclure une journée longtemps après s’être arrêtée. Une seule heure humide dans le meilleur créneau rend toute la journée à éviter — on ne grimpe pas sur du grès mouillé. S’il suffit de 2 points d’humidité en plus ou de moitié plus de pluie pour en arriver là, la journée est signalée <b>limite</b>.",
+          rule: "<b>La règle absolue :</b> plus de 0,5" + NB + "mm de pluie sur les 12 dernières heures, ou une humidité de 95" + NB + "% et plus avec le point de rosée à la température de l’air, classe une heure <b>HUMIDE</b>. La <b>brume</b> aussi : chaque heure à 95" + NB + "% d’humidité ou plus dépose de l’eau sur le rocher, qui n’est considéré sec qu’une fois cette eau évaporée par un air plus sec. Même principe pour la <b>pluie</b> : plus elle est forte, plus elle pénètre et plus le rocher met de temps à sécher, parfois plusieurs jours en hiver. Une seule heure humide dans le meilleur créneau rend toute la journée à éviter — on ne grimpe pas sur du grès mouillé. S’il suffit de 2 points d’humidité en plus ou de moitié plus de pluie pour en arriver là, la journée est signalée <b>limite</b>.",
           foot1: "Météo : <a href=\"https://open-meteo.com\" target=\"_blank\" rel=\"noopener\">Open-Meteo</a> (gratuit, sans clé) — la même source que ClimbItScore.",
           foot2: "Coordonnées des secteurs d’après bleau.info.",
           foot3: "BleauScore v3 · même recette, mêmes chiffres, où que vous l’utilisiez.",
@@ -729,12 +729,14 @@
         if (rh >= MIST.rh) return Math.min(MIST.max, film + MIST.gain);
         return Math.max(0, film - MIST.evap * vapourDeficit(t, rh));
       }
-      // Rain held by the rock, in mm. It takes up to `max` (the rest runs off) and dries like mist does;
-      // above `wet` the rock is damp. With these values, 5 mm of rain takes about 6 h to dry in
-      // summer and 19 h in winter (medians, Rocher Canon, 2026). Not yet checked against real rock.
-      var RAIN = { max: 1.0, wet: 0.5 };
+      // Rain held by the rock, in mm. The surface takes the first `surface` mm; of any rain beyond that,
+      // `deep` (a tenth) soaks in, up to `max` in all, and the rest runs off. It dries like mist does, and
+      // above `wet` the rock is damp. With these values, 10 mm or more takes about 30 h to dry in winter
+      // and 8 h in summer (medians, Rocher Canon, 2025-26). Not yet checked against real rock.
+      var RAIN = { surface: 1.0, deep: 0.1, max: 3.0, wet: 0.5 };
       function nextSoak(soak, precip, t, rh) {
-        soak = Math.min(RAIN.max, soak + precip);
+        var top = Math.min(precip, Math.max(0, RAIN.surface - soak));
+        soak = Math.min(RAIN.max, soak + top + (precip - top) * RAIN.deep);
         if (t === null || t === undefined || rh === null || rh === undefined) return soak;
         return Math.max(0, soak - MIST.evap * vapourDeficit(t, rh));
       }
@@ -920,7 +922,7 @@
       // The score itself uses Open-Meteo's default forecast, which for Fontainebleau matches the German
       // ICON model. These four independent ones only vote on it. Replayed over April-December 2026 at
       // Rocher Canon (checked against ERA5): a climbable verdict was right 93% of the time a day ahead
-      // with at most one dissent, and 20% with two or more (20 days). Not tested beyond 3 days ahead.
+      // with at most one dissent, and 21% with two or more (19 days). Not tested beyond 3 days ahead.
       var OTHERS = { models: ["meteofrance_seamless", "ecmwf_ifs025", "gfs_seamless", "ukmo_seamless"], unsure: 2 };
       // Scores each day with each of the other forecasts: one list of verdict kinds per date.
       // A forecast that does not cover a whole day (Météo-France stops after about 4) has no vote on it.
@@ -987,6 +989,7 @@
       var currentDay = 0;
       var dayPicked = false;    // true once the visitor has chosen a day card
       var FORECAST_DAYS = 7;
+      var PAST_DAYS = 7; // heavy winter rain can keep the rock wet for several days
       var ROUGH_FROM = 4;       // day index from which the forecast is only a rough guide (days 5-7)
       var lastError = null;     // { key, vars } for re-rendering the error in another language
 
@@ -1000,7 +1003,7 @@
       function apiUrl(sector, models) {
         return "https://api.open-meteo.com/v1/forecast?latitude=" + sector.lat + "&longitude=" + sector.lon +
           "&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,cloud_cover,wind_speed_10m" +
-          "&past_days=3&forecast_days=" + (FORECAST_DAYS + 1) + "&timezone=Europe%2FParis" + (models ? "&models=" + models.join(",") : "") + "&_=" + Date.now();
+          "&past_days=" + PAST_DAYS + "&forecast_days=" + (FORECAST_DAYS + 1) + "&timezone=Europe%2FParis" + (models ? "&models=" + models.join(",") : "") + "&_=" + Date.now();
       }
       function fetchErr(key, vars) { var e = new Error(key); e.i18n = { key: key, vars: vars }; return e; }
 

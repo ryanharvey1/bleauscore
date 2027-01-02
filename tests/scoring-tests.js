@@ -38,17 +38,16 @@ var TESTS = [
     equal(d.soaked, true, "soaked");
     equal(d.verdict.kind, "nogo", "verdict");
   }],
-  ["4 Feb 2026: after 10 mm of rain the rock is damp until mid-afternoon, then borderline", function (site) {
+  ["4 Feb 2026: the day after 10 mm of winter rain is a no-go, even with a dry afternoon", function (site) {
     var d = realDay(site, "2026-02-04");
-    var noon = d.climb.filter(function (h) { return h.hour === 12; })[0];
-    equal(noon.damp, true, "12:00 damp");
-    check(d.bestWindow[0].hour >= 15, "window should start at 15:00 or later, got " + d.bestWindow[0].timeStr);
-    equal(d.borderline, true, "borderline");
+    equal(d.verdict.kind, "nogo", "verdict");
+    equal(d.soaked, true, "soaked");
   }],
-  ["8 Oct 2026: heavy rain, then a warm dry day, is climbable by the afternoon", function (site) {
+  ["8 Oct 2026: 15 mm overnight rules out the next day, but warm dry air has dried the rock by 18:00", function (site) {
     var d = realDay(site, "2026-10-08");
-    equal(d.verdict.kind, "marginal", "verdict");
-    check(d.bestWindow[0].hour >= 12, "window should start after noon, got " + d.bestWindow[0].timeStr);
+    equal(d.verdict.kind, "nogo", "verdict");
+    equal(d.climb.filter(function (h) { return h.hour === 16; })[0].damp, true, "16:00 damp");
+    equal(d.climb.filter(function (h) { return h.hour === 18; })[0].damp, false, "18:00 damp");
   }],
   ["18 Mar 2026: a cool, dry day is a clear GO", function (site) {
     var d = realDay(site, "2026-03-18");
@@ -84,6 +83,22 @@ var TESTS = [
     // Rain at 18:00 the evening before, so from 06:00 the 12-hour rule no longer applies.
     equal(score(site, rainThen(92, 8.8)).soaked, true, "soaked at 92% humidity");
     equal(score(site, rainThen(50, 0)).soaked, false, "soaked at 50% humidity");
+  }],
+  ["Heavier rain takes longer to dry; light rain is not affected", function (site) {
+    // Hours from the end of the rain until the rock is dry, in the same cool weather.
+    var hoursWet = function (mm) {
+      return site.buildRows(madeUp(function (r, i) { r.rh = 80; r.dew = 6.7; if (i === 10) r.rain = mm; }))
+        .filter(function (r) { return r.soak > site.RAIN.wet; }).length;
+    };
+    var light = hoursWet(1), heavy = hoursWet(10), storm = hoursWet(30);
+    check(heavy >= light * 2, "10 mm should take at least twice as long as 1 mm, got " + heavy + " h and " + light + " h");
+    check(storm > heavy, "30 mm should take longer than 10 mm, got " + storm + " h and " + heavy + " h");
+    check(hoursWet(200) === storm, "the rock holds no more than " + site.RAIN.max + " mm");
+    equal(site.nextSoak(0, 0.8, 10, 100), 0.8, "0.8 mm soaks in whole");
+  }],
+  ["The forecast request goes back far enough for slow drying", function (site) {
+    var days = +/past_days=(\d+)/.exec(site.apiUrl(site.SECTORS[0]))[1];
+    check(days >= 7, "should load at least 7 past days, got " + days);
   }],
   ["A night of mist wets the rock; the same night at 90% does not", function (site) {
     var night = function (rh, dew) { return madeUp(function (r, i) { r.rh = 88; r.dew = 8.1; if (i >= 60 && i < 81) { r.rh = rh; r.dew = dew; } }); };
